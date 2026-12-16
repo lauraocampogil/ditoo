@@ -54,6 +54,8 @@
 	let time = $state(TIME);
 	let sheet = $state<null | 'menu' | 'board' | 'how' | 'lang' | 'unlimited' | 'settings'>(null);
 	let pack = $state<PackDef | null>(null);
+	// ?dia=N plays another day of the bank (for testing before launch)
+	let testDay = $state<number | null>(null);
 	let revealed = $state(false);
 	let shownKm = $state(0);
 	let crossed = $state<number[]>([]);
@@ -79,7 +81,7 @@
 
 	function setLang(l: Lang) {
 		lang = l;
-		daily = pack ? { number: 0, lang: l, prompts: packPrompts(pack, l) } : getDaily(l);
+		daily = pack ? { number: 0, lang: l, prompts: packPrompts(pack, l) } : getDaily(l, testDay ?? undefined);
 		saved = { ...saved, lang: l };
 		save(saved);
 		document.documentElement.lang = l;
@@ -91,6 +93,8 @@
 		saved = load();
 		const tema = new URLSearchParams(location.search).get('tema');
 		pack = PACKS.find((p) => p.id === tema) ?? null;
+		const dia = Number(new URLSearchParams(location.search).get('dia'));
+		if (dia >= 1 && dia <= 366) testDay = dia;
 		setLang(saved.lang ?? detectLang());
 		const tickCd = () => {
 			const ms = msToNext();
