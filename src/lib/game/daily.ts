@@ -4,6 +4,7 @@ import { ES } from '../data/es';
 import { FR } from '../data/fr';
 import { EN } from '../data/en';
 import { EXTRA, EXTRA_SHARE } from '../data/extra';
+import { DAYS, dayPrompts } from '../data/days';
 
 /** Day #1 of Ditoo. Every player in the world gets the same daily set (UTC midnight). */
 export const LAUNCH = Date.UTC(2026, 11, 16);
@@ -20,18 +21,22 @@ export function msToNext(now = Date.now()): number {
 	return LAUNCH + n * DAY - now;
 }
 
+/** How many different days exist (day 1 + the shared day bank). After that the bank cycles. */
+export const TOTAL_DAYS = 1 + DAYS.length;
+
+function promptsFor(lang: Lang, n: number) {
+	const idx = (n - 1) % TOTAL_DAYS;
+	if (idx === 0) return parseDay(BANK[lang][0], lang, n, EXTRA[lang], EXTRA_SHARE);
+	return dayPrompts(DAYS[idx - 1], n, lang);
+}
+
 export function getDaily(lang: Lang, n = dayNumber()): Daily {
-	const bank = BANK[lang];
-	// Until the bank holds every day, cycle through what exists.
-	const idx = (n - 1) % bank.length;
 	// Solo play works like Krillion: every prompt rewards the rarest correct answer.
-	const prompts = parseDay(bank[idx], lang, n, idx === 0 ? EXTRA[lang] : [], EXTRA_SHARE).map((p) => ({ ...p, type: 'eclipse' as const }));
+	const prompts = promptsFor(lang, n).map((p) => ({ ...p, type: 'eclipse' as const }));
 	return { number: n, lang, prompts };
 }
 
 /** The same prompts with their original Eco/Eclipse type, for group games. */
 export function getGroupPrompts(lang: Lang, n = dayNumber()) {
-	const bank = BANK[lang];
-	const idx = (n - 1) % bank.length;
-	return parseDay(bank[idx], lang, n, idx === 0 ? EXTRA[lang] : [], EXTRA_SHARE);
+	return promptsFor(lang, n);
 }
