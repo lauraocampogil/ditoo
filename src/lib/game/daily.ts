@@ -24,5 +24,14 @@ export function getDaily(lang: Lang, n = dayNumber()): Daily {
 	const bank = BANK[lang];
 	// Until the bank holds every day, cycle through what exists.
 	const idx = (n - 1) % bank.length;
-	return { number: n, lang, prompts: parseDay(bank[idx], lang, n, idx === 0 ? EXTRA[lang] : [], EXTRA_SHARE) };
+	// Solo play works like Krillion: every prompt rewards the rarest correct answer.
+	const prompts = parseDay(bank[idx], lang, n, idx === 0 ? EXTRA[lang] : [], EXTRA_SHARE).map((p) => ({ ...p, type: 'eclipse' as const }));
+	return { number: n, lang, prompts };
+}
+
+/** The same prompts with their original Eco/Eclipse type, for group games. */
+export function getGroupPrompts(lang: Lang, n = dayNumber()) {
+	const bank = BANK[lang];
+	const idx = (n - 1) % bank.length;
+	return parseDay(bank[idx], lang, n, idx === 0 ? EXTRA[lang] : [], EXTRA_SHARE);
 }

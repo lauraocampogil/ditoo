@@ -1,4 +1,5 @@
 import type { Lang } from './game/types';
+import { MORE } from './i18n-more';
 
 type Dict = Record<string, string>;
 
@@ -23,10 +24,11 @@ const es: Dict = {
 	'td.nubes': 'Entre las nubes, con mucha gente.',
 	'td.tierra': 'En tierra. Mañana vuelves a despegar.',
 	shareLine: 'Ditoo #{n} · {km} km · {rank}',
-	shareInvite: 'Piensa como los demás o sé único',
+	shareInvite: 'Di lo que nadie más diría',
 	saved: '¡Imagen guardada!',
 	secs: 's',
-	tagline: 'Piensa como los demás o sé único.',
+	tagline: 'Di lo que nadie más diría.',
+	soloKind: 'PREGUNTA {n} DE 7 · CUANTO MÁS RARA, MÁS ALTO',
 	sub: '7 preguntas · 25 segundos · cuanto mejor, más alto',
 	play: 'DESPEGAR',
 	played: 'VER MI RESULTADO',
@@ -90,9 +92,9 @@ const es: Dict = {
 	home: 'VOLVER AL INICIO',
 	totalKm: 'MISIÓN #{n} · {km} KM',
 	'how.1': 'Cada día, 7 preguntas iguales para todo el mundo.',
-	'how.2': 'ECO: di lo que diría la mayoría.',
-	'how.3': 'ECLIPSE: di lo que nadie más diría.',
-	'how.4': 'Cuanto mejor aciertes, más alto sube tu espora. Al final sabrás qué Ditoo eres.',
+	'how.2': 'Di una respuesta correcta que casi nadie diga. Si no encaja con la pregunta, no se envía.',
+	'how.3': 'Cuanto más rara, más alto sube tu globo. Tienes 25 segundos.',
+	'how.4': 'En grupo es al revés: a veces hay que pensar como los demás.',
 	'board.soon': 'La clasificación mundial, por país, entre amigos y por racha llega con las cuentas.',
 	'unlimited.soon': 'Pronto: un pago único de 5 € para jugar las misiones pasadas y sin límite.'
 };
@@ -118,10 +120,11 @@ const fr: Dict = {
 	'td.nubes': 'Dans les nuages, avec beaucoup de monde.',
 	'td.tierra': 'Au sol. Demain, tu redécolles.',
 	shareLine: 'Ditoo #{n} · {km} km · {rank}',
-	shareInvite: 'Pense comme les autres ou sois unique',
+	shareInvite: 'Dis ce que personne d’autre ne dirait',
 	saved: 'Image enregistrée !',
 	secs: 's',
-	tagline: 'Pense comme les autres ou sois unique.',
+	tagline: 'Dis ce que personne d’autre ne dirait.',
+	soloKind: 'QUESTION {n} SUR 7 · PLUS C’EST RARE, PLUS TU MONTES',
 	sub: '7 questions · 25 secondes · mieux tu réponds, plus tu montes',
 	play: 'DÉCOLLER',
 	played: 'VOIR MON RÉSULTAT',
@@ -185,9 +188,9 @@ const fr: Dict = {
 	home: 'RETOUR À L’ACCUEIL',
 	totalKm: 'MISSION #{n} · {km} KM',
 	'how.1': 'Chaque jour, 7 questions identiques pour tout le monde.',
-	'how.2': 'ÉCHO : dis ce que dirait la majorité.',
-	'how.3': 'ÉCLIPSE : dis ce que personne d’autre ne dirait.',
-	'how.4': 'Mieux tu réponds, plus ta spore monte. À la fin, tu sauras quel Ditoo tu es.',
+	'how.2': 'Donne une bonne réponse que presque personne ne dit. Si elle ne colle pas à la question, elle n’est pas envoyée.',
+	'how.3': 'Plus elle est rare, plus ton ballon monte. Tu as 25 secondes.',
+	'how.4': 'En groupe, c’est l’inverse : parfois il faut penser comme les autres.',
 	'board.soon': 'Le classement mondial, par pays, entre amis et par série arrive avec les comptes.',
 	'unlimited.soon': 'Bientôt : un paiement unique de 5 € pour rejouer les missions passées sans limite.'
 };
@@ -213,10 +216,11 @@ const en: Dict = {
 	'td.nubes': 'In the clouds, with lots of company.',
 	'td.tierra': 'Grounded. Take off again tomorrow.',
 	shareLine: 'Ditoo #{n} · {km} km · {rank}',
-	shareInvite: 'Think like everyone else, or be one of a kind',
+	shareInvite: 'Say what nobody else would say',
 	saved: 'Image saved!',
 	secs: 's',
-	tagline: 'Think like everyone else, or be one of a kind.',
+	tagline: 'Say what nobody else would say.',
+	soloKind: 'PROMPT {n} OF 7 · THE RARER, THE HIGHER',
 	sub: '7 prompts · 25 seconds · the better you do, the higher you go',
 	play: 'LIFT OFF',
 	played: 'SEE MY RESULT',
@@ -280,14 +284,14 @@ const en: Dict = {
 	home: 'BACK HOME',
 	totalKm: 'MISSION #{n} · {km} KM',
 	'how.1': 'Every day, the same 7 prompts for everyone.',
-	'how.2': 'ECHO: say what most people would say.',
-	'how.3': 'ECLIPSE: say what nobody else would say.',
-	'how.4': 'The better you answer, the higher your spore rises. At the end you’ll see which Ditoo you are.',
+	'how.2': 'Give a correct answer almost nobody else gives. If it doesn’t fit the prompt, it isn’t sent.',
+	'how.3': 'The rarer it is, the higher your balloon rises. You have 25 seconds.',
+	'how.4': 'In a group it flips: sometimes you must think like everyone else.',
 	'board.soon': 'World, country, friends and streak leaderboards arrive with accounts.',
 	'unlimited.soon': 'Soon: a one-time €5 unlock to replay past missions without limits.'
 };
 
-const DICTS: Record<Lang, Dict> = { es, fr, en };
+const DICTS: Record<Lang, Dict> = { es: { ...es, ...MORE.es }, fr: { ...fr, ...MORE.fr }, en: { ...en, ...MORE.en } };
 
 export function t(lang: Lang, key: string, vars: Record<string, string | number> = {}): string {
 	const s = DICTS[lang][key] ?? DICTS.es[key] ?? key;

@@ -35,8 +35,9 @@ function forms(a: string): string[] {
 export function findAnswer(prompt: Prompt, input: string): Answer | null {
 	const a = clean(input);
 	if (!a) return null;
-	const f = forms(a);
-	const all = prompt.answers.map((x) => ({ x, words: [x.w, ...(x.alt ?? [])].map(norm) }));
+	// Compare with and without articles ("El Rey León" ↔ "rey leon")
+	const f = [...new Set([...forms(a), ...forms(norm(input))])];
+	const all = prompt.answers.map((x) => ({ x, words: [...new Set([x.w, ...(x.alt ?? [])].flatMap((w) => [norm(w), clean(w)]))] }));
 	const exact = all.find(({ words }) => words.some((w) => f.includes(w)));
 	if (exact) return exact.x;
 	// "un plátano maduro" still counts as plátano
@@ -60,7 +61,7 @@ export function suggest(prompt: Prompt, input: string): string | null {
 	let best: { w: string; d: number; p: number } | null = null;
 	for (const x of prompt.answers) {
 		for (const w of [x.w, ...(x.alt ?? [])]) {
-			const n = norm(w);
+			const n = clean(w);
 			const d = n.startsWith(a) && a.length >= 4 ? 1 : lev(n, a);
 			if (d <= max && (!best || d < best.d || (d === best.d && x.p > best.p))) best = { w: x.w, d, p: x.p };
 		}

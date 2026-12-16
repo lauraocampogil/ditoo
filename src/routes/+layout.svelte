@@ -1,13 +1,34 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import favicon from '#lib/assets/favicon.svg';
+	import { load } from '../lib/game/storage';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	onMount(() => {
+		// Hand-drawn "boiling" lines: switch the noise seed a few times a second
+		const light = load().settings.light || matchMedia('(prefers-reduced-motion: reduce)').matches;
+		document.documentElement.classList.toggle('light', light);
+		if (light) return;
+		let seed = 1;
+		const id = setInterval(() => {
+			seed = (seed % 3) + 1;
+			document.querySelectorAll('.boil').forEach((b) => b.setAttribute('seed', String(seed)));
+		}, 140);
+		return () => clearInterval(id);
+	});
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
+
+<svg class="defs" aria-hidden="true">
+	<filter id="dt-rough" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence class="boil" type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="3.5" /></filter>
+	<filter id="dt-rough2" x="-10%" y="-25%" width="120%" height="150%"><feTurbulence class="boil" type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="5" /></filter>
+	<symbol id="dt-cloud" viewBox="0 0 100 46"><path filter="url(#dt-rough)" d="M10 40 C 0 40 0 24 14 24 C 14 10 34 6 40 18 C 46 4 70 6 70 22 C 86 18 96 40 80 40 Z" fill="#fff" stroke="#3f3347" stroke-width="2.2" stroke-linejoin="round" /></symbol>
+</svg>
 
 {@render children()}
 
@@ -15,9 +36,9 @@
 	:global(html, body) {
 		margin: 0;
 		height: 100%;
-		background: #05020f;
-		color: #fff;
-		font-family: 'Nunito', system-ui, sans-serif;
+		background: #f7e4d8;
+		color: #3f3347;
+		font-family: 'Patrick Hand', 'Comic Sans MS', system-ui, sans-serif;
 		-webkit-font-smoothing: antialiased;
 		overscroll-behavior: none;
 	}
@@ -26,5 +47,14 @@
 	}
 	:global(button) {
 		font: inherit;
+	}
+	:global(.defs) {
+		position: absolute;
+		width: 0;
+		height: 0;
+	}
+	:global(html.light *) {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
 	}
 </style>

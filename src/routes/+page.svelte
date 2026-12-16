@@ -3,10 +3,15 @@
 	import gsap from 'gsap';
 	import { t, detectLang, LANGS } from '../lib/i18n';
 	import { getDaily, dayNumber, msToNext } from '../lib/game/daily';
-	import { score, rankOf, typeAvg, isBanned, findAnswer, suggest } from '../lib/game/scoring';
+	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
 		import Logo from '../lib/components/Logo.svelte';
+	import Companion from '../lib/components/Companion.svelte';
+	import Settings from '../lib/components/Settings.svelte';
+	import { link } from '../lib/nav';
+	import { PACKS, packPrompts, type PackDef } from '../lib/data/packs';
+	import { syncPlay } from '../lib/sync';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 
 	const K = 6; // px of altitude per point
@@ -36,7 +41,7 @@
 	}));
 
 	type Phase = 'home' | 'ask' | 'fly' | 'end';
-	let saved = $state<Saved>({ lang: null, streak: 0, best: 0, lastDay: 0, days: {}, sound: true });
+	let saved = $state<Saved>(load());
 	let lang = $state<Lang>('es');
 	let daily = $state<Daily | null>(null);
 	let phase = $state<Phase>('home');
@@ -45,7 +50,8 @@
 	let answer = $state('');
 	let err = $state('');
 	let time = $state(TIME);
-	let sheet = $state<null | 'menu' | 'board' | 'how' | 'lang' | 'unlimited'>(null);
+	let sheet = $state<null | 'menu' | 'board' | 'how' | 'lang' | 'unlimited' | 'settings'>(null);
+	let pack = $state<PackDef | null>(null);
 	let revealed = $state(false);
 	let shownKm = $state(0);
 	let crossed = $state<number[]>([]);
@@ -66,12 +72,12 @@
 	const before = $derived(phase === 'fly' ? total - (last?.pts ?? 0) : total);
 	const base = $derived(before * K);
 	const streak = $derived(liveStreak(saved, dayNumber()));
-	const playedToday = $derived(daily ? !!saved.days[`${lang}-${daily.number}`] : false);
+	const playedToday = $derived(daily && !pack ? !!saved.days[`${lang}-${daily.number}`] : false);
 	const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : lang === 'fr' ? 'fr-FR' : 'es-ES');
 
 	function setLang(l: Lang) {
 		lang = l;
-		daily = getDaily(l);
+		daily = pack ? { number: 0, lang: l, prompts: packPrompts(pack, l) } : getDaily(l);
 		saved = { ...saved, lang: l };
 		save(saved);
 		document.documentElement.lang = l;
@@ -80,11 +86,9 @@
 	const word = $derived(phase === 'fly' ? last?.answer || '…' : phase === 'ask' ? answer || '?' : '?');
 
 	onMount(() => {
-		// Hand-drawn "boiling" lines: switch the noise seed a few times a second
-		const boils = document.querySelectorAll('.boil');
-		let seed = 1;
-		const boil = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : setInterval(() => { seed = (seed % 3) + 1; boils.forEach((b) => b.setAttribute('seed', String(seed))); }, 140);
 		saved = load();
+		const tema = new URLSearchParams(location.search).get('tema');
+		pack = PACKS.find((p) => p.id === tema) ?? null;
 		setLang(saved.lang ?? detectLang());
 		const tickCd = () => {
 			const ms = msToNext();
@@ -105,7 +109,7 @@
 	async function start() {
 		if (!daily) return;
 		const key = `${lang}-${daily.number}`;
-		if (saved.days[key]) {
+		if (!pack && saved.days[key]) {
 			results = saved.days[key];
 			phase = 'end';
 			moveCam(total * K, 1.2);
@@ -143,10 +147,16 @@
 		}
 		// Unknown word: suggest the right spelling, or let the player try again while time runs
 		if (!force && answer.trim() && !findAnswer(prompt, answer)) {
-			hint = suggest(prompt, answer);
-			err = hint ? '' : t(lang, 'unknownWord', { w: answer.trim() });
-			if (!hint) inputEl?.select();
-			return;
+			const sug = suggest(prompt, answer);
+			if (sug && !saved.settings.corrections) {
+				answer = sug;
+			} else {
+				hint = sug;
+				err = hint ? '' : t(lang, 'unknownWord', { w: answer.trim() });
+				if (!hint && saved.settings.clearRejected) answer = '';
+				else if (!hint) inputEl?.select();
+				return;
+			}
 		}
 		hint = null;
 		clearInterval(timer);
@@ -231,7 +241,14 @@
 			i += 1;
 			ask();
 		} else {
-			saved = finishDay(saved, lang, daily.number, results);
+			if (pack) {
+				saved = { ...saved, packs: { ...saved.packs, [`${lang}-${pack.id}`]: results } };
+				syncPlay(pack.id, lang, 0, results);
+			} else {
+				const first = !saved.days[`${lang}-${daily.number}`];
+				saved = finishDay(saved, lang, daily.number, results);
+				if (first) syncPlay('daily', lang, daily.number, results);
+			}
 			save(saved);
 			phase = 'end';
 		}
@@ -248,9 +265,11 @@
 		if (!daily) return;
 		const rankTxt = t(lang, `rank.${rank}`);
 		const km = fmt(total * 1000);
-		const text = `${t(lang, 'shareLine', { n: daily.number, km, rank: rankTxt })}\n${t(lang, 'shareInvite')} · ditoo.io`;
+		const link = saved.settings.shareLink;
+		const head = pack ? `Ditoo · ${pack.name[lang]} · ${km} km · ${rankTxt}` : t(lang, 'shareLine', { n: daily.number, km, rank: rankTxt });
+		const text = `${head}\n${t(lang, 'shareInvite')}${link ? ' · ditoo.io' : ''}`;
 		try {
-			const blob = await shareImage({ day: daily.number, km, rank: rankTxt, better: t(lang, 'better', { p: better }), invite: t(lang, 'shareInvite'), results });
+			const blob = await shareImage({ day: daily.number, label: pack ? pack.name[lang] : `#${daily.number}`, km, rank: rankTxt, better: t(lang, 'better', { p: better }), invite: t(lang, 'shareInvite'), link, results });
 			const file = blob ? new File([blob], `ditoo-${daily.number}.png`, { type: 'image/png' }) : null;
 			if (file && navigator.canShare?.({ files: [file] })) {
 				await navigator.share({ files: [file], text });
@@ -284,11 +303,6 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (sheet = null)} />
 
 <main class="game">
-	<svg class="defs" aria-hidden="true">
-		<filter id="dt-rough" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence class="boil" type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="3.5" /></filter>
-		<filter id="dt-rough2" x="-10%" y="-25%" width="120%" height="150%"><feTurbulence class="boil" type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="5" /></filter>
-		<symbol id="dt-cloud" viewBox="0 0 100 46"><path filter="url(#dt-rough)" d="M10 40 C 0 40 0 24 14 24 C 14 10 34 6 40 18 C 46 4 70 6 70 22 C 86 18 96 40 80 40 Z" fill="#fff" stroke="#3f3347" stroke-width="2.2" stroke-linejoin="round" /></symbol>
-	</svg>
 	<!-- One continuous sky: it gets darker with every question, because you are getting closer to space -->
 	<div class="world" bind:this={worldEl} aria-hidden="true">
 		{#each STARS as s}
@@ -330,6 +344,9 @@
 					<span class="puff" style="left:calc(50% + {s.x}px)"></span>
 				{/each}
 			{/if}
+			{#if saved.companion && saved.companion !== 'globo'}
+				<div class="buddy"><Companion id={saved.companion} size={46} /></div>
+			{/if}
 			<div class="balloon" style="width:{Math.min(230, Math.max(104, word.length * 12 + 56))}px">
 				<svg viewBox="0 0 120 190" preserveAspectRatio="none" aria-hidden="true">
 					<g filter="url(#dt-rough)" stroke="#3f3347" stroke-linecap="round" stroke-linejoin="round">
@@ -361,7 +378,7 @@
 	{#if phase === 'ask' && prompt}
 		<section class="center ask" aria-live="polite">
 			<div class="qhead">
-				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, `type.${prompt.type}`)} · {t(lang, `rule.${prompt.type}`)}</span>
+				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, 'soloKind', { n: i + 1 })}</span>
 				<span class="secs" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
 					<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><circle class="run" cx="20" cy="20" r="17" style="stroke-dashoffset:{107 - (time / TIME) * 107}" /></svg>
 					<b>{time}</b>
@@ -414,7 +431,7 @@
 			<button class="round" onclick={() => (sheet = 'menu')} aria-label={t(lang, 'menu')}>☰</button>
 			<div class="row">
 				<span class="chip" title={t(lang, 'streak')}>🔥 {streak}</span>
-				<button class="round" onclick={() => (sheet = 'board')} aria-label={t(lang, 'board')}>🏆</button>
+				<a class="round" href={link('/amigos/')} aria-label={t(lang, 'nav.friends')}>🏆</a>
 				<button class="round" onclick={() => (sheet = 'lang')} aria-label={t(lang, 'language')}>{lang.toUpperCase()}</button>
 			</div>
 		</header>
@@ -426,10 +443,11 @@
 			<button class="play" onclick={start}>{playedToday ? t(lang, 'played') : t(lang, 'play')}</button>
 			<nav class="links">
 				<button onclick={() => (sheet = 'how')}>{t(lang, 'how')}</button>
-				<button onclick={() => (sheet = 'board')}>{t(lang, 'group')}</button>
-				<button onclick={() => (sheet = 'unlimited')}>{t(lang, 'archive')}</button>
+				<a href={link('/grupo/')}>{t(lang, 'group')}</a>
+				<a href={link('/temas/')}>{t(lang, 'nav.themes').toUpperCase()}</a>
+				<a href={link('/mi/')}>{t(lang, 'nav.mine').toUpperCase()}</a>
 			</nav>
-			<p class="foot">{t(lang, 'mission')} #{daily?.number} · {t(lang, 'next')} {countdown}</p>
+			<p class="foot">{#if pack}{t(lang, 'pack.label', { name: pack.name[lang] })} · <a href={link('/')}>{t(lang, 'nav.game')}</a>{:else}{t(lang, 'mission')} #{daily?.number} · {t(lang, 'next')} {countdown}{/if}</p>
 		</div>
 	{/if}
 
@@ -438,11 +456,10 @@
 		<section class="endpage">
 			<div class="endinner">
 				<div class="endlogo"><Logo balloons={false} color="#f7efd8" /></div>
-				<p class="eyebrow">{t(lang, 'complete', { n: daily?.number ?? 1 })}</p>
+				<p class="eyebrow">{pack ? t(lang, 'pack.label', { name: pack.name[lang] }) : t(lang, 'complete', { n: daily?.number ?? 1 })}</p>
 				<div class="bigscore"><b>{fmt(total * 1000)}</b><small>km</small></div>
 				<p class="you">{t(lang, 'youAre')}</p>
 				<h2>{t(lang, `rank.${rank}`)}</h2>
-				<p class="split">{t(lang, 'type.eco')} {typeAvg(results, 'eco')} · {t(lang, 'type.eclipse')} {typeAvg(results, 'eclipse')}</p>
 
 				<figure class="curve">
 					<svg viewBox="0 0 320 120" aria-label={t(lang, 'better', { p: better })}>
@@ -495,13 +512,16 @@
 		<div class="scrim" role="presentation" onclick={() => (sheet = null)}>
 			<div class="sheet" role="dialog" aria-modal="true" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
 				<div class="row between">
-					<h2>{sheet === 'menu' ? t(lang, 'menu') : sheet === 'board' ? t(lang, 'board') : sheet === 'how' ? t(lang, 'how') : sheet === 'lang' ? t(lang, 'language') : t(lang, 'unlimited')}</h2>
+					<h2>{sheet === 'menu' ? t(lang, 'menu') : sheet === 'board' ? t(lang, 'board') : sheet === 'how' ? t(lang, 'how') : sheet === 'lang' ? t(lang, 'language') : sheet === 'settings' ? t(lang, 'set.title') : t(lang, 'unlimited')}</h2>
 					<button class="round" onclick={() => (sheet = null)} aria-label={t(lang, 'close')}>×</button>
 				</div>
 				{#if sheet === 'menu'}
 					<button class="item" onclick={() => (sheet = 'how')}>{t(lang, 'how')}</button>
-					<button class="item" onclick={() => (sheet = 'board')}>{t(lang, 'board')}</button>
-					<button class="item" onclick={() => (sheet = 'unlimited')}>{t(lang, 'archive')} · {t(lang, 'unlimited')}</button>
+					<a class="item" href={link('/mi/')}>{t(lang, 'nav.mine')}</a>
+					<a class="item" href={link('/amigos/')}>{t(lang, 'nav.friends')}</a>
+					<a class="item" href={link('/temas/')}>{t(lang, 'nav.themes')}</a>
+					<a class="item" href={link('/grupo/')}>{t(lang, 'nav.group')}</a>
+					<button class="item" onclick={() => (sheet = 'settings')}>{t(lang, 'set.title')}</button>
 					<button class="item" onclick={() => (sheet = 'lang')}>{t(lang, 'language')} · {LANGS.find((l) => l.code === lang)?.label}</button>
 					{#if phase !== 'home'}<button class="item" onclick={home}>{t(lang, 'home')}</button>{/if}
 				{:else if sheet === 'how'}
@@ -511,6 +531,9 @@
 				{:else if sheet === 'board'}
 					<p>{t(lang, 'board.soon')}</p>
 					<span class="chip">🔥 {t(lang, 'streak')}: {streak}</span>
+				{:else if sheet === 'settings'}
+					<Settings {lang} />
+					<button class="item" onclick={() => { saved = load(); sheet = null; }}>{t(lang, 'close')}</button>
 				{:else if sheet === 'lang'}
 					{#each LANGS as l}
 						<button class="item" class:on={l.code === lang} onclick={() => { setLang(l.code); sheet = null; }}>{l.label}</button>
@@ -561,7 +584,6 @@
 		opacity: 0.85;
 		animation: twinkle 3.2s ease-in-out infinite;
 	}
-	.defs { position: absolute; width: 0; height: 0; }
 	.cloud { position: absolute; height: auto; opacity: 0.95; }
 	.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 160px; }
 	.balloon { position: relative; height: 150px; display: flex; justify-content: center; transition: width 0.25s; }
@@ -877,7 +899,6 @@
 		opacity: 0.6;
 	}
 	.you { margin: 14px 0 0; font-size: 16px; letter-spacing: 0.05em; animation: rise 0.4s ease-out 0.15s both; }
-	.split { margin: 10px 0 16px; font-size: 13px; letter-spacing: 0.05em; opacity: 0.8; }
 	.textbtn {
 		margin-top: 12px;
 		border: 0;
@@ -1017,7 +1038,6 @@
 	.bigscore small { font-size: 20px; }
 	.endpage .you { margin: 14px 0 0; font-size: 16px; letter-spacing: 0.1em; }
 	.endpage h2 { margin: 2px 0 0; font-size: clamp(34px, 9vw, 46px); font-weight: 400; line-height: 1.05; color: #f2c55b; animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s both; }
-	.endpage .split { margin: 8px 0 0; font-size: 14px; letter-spacing: 0.06em; opacity: 0.75; }
 	.curve { width: 100%; margin: 26px 0 0; }
 	.curve svg { width: 100%; height: auto; overflow: visible; }
 	.curve text { fill: rgba(247, 239, 216, 0.55); font: 400 11px 'Patrick Hand', sans-serif; }
@@ -1043,6 +1063,12 @@
 	@keyframes pulse { 50% { transform: scale(1.15); } }
 	@keyframes grow { from { transform: scaleX(0); } }
 	@keyframes slide { from { left: 50%; opacity: 0; } }
+	.buddy { position: absolute; left: calc(50% - 118px); top: 34px; animation: bob 2.8s ease-in-out infinite; }
+	a.round { display: grid; place-items: center; text-decoration: none; }
+	a.item { display: flex; align-items: center; text-decoration: none; }
+	.links a { color: var(--ink); text-decoration: none; font-size: 12px; letter-spacing: 0.05em; opacity: 0.75; }
+	.foot a { color: inherit; }
+	@keyframes bob { 50% { transform: translateY(-8px) rotate(4deg); } }
 	@media (prefers-reduced-motion: reduce) {
 		.star, .flyer.idle { animation: none; }
 	}

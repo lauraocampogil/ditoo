@@ -75,7 +75,7 @@ export const TIER_FILL: Record<Tier, string> = {
 };
 
 /** Picture to share (no emojis): sky, score, rank and the 7 balloons of the day. */
-export async function shareImage(o: { day: number; km: string; rank: string; better: string; invite: string; results: Result[] }): Promise<Blob | null> {
+export async function shareImage(o: { day: number; label: string; link: boolean; km: string; rank: string; better: string; invite: string; results: Result[] }): Promise<Blob | null> {
 	const W = 1080, H = 1350;
 	const c = document.createElement('canvas');
 	c.width = W;
@@ -99,7 +99,7 @@ export async function shareImage(o: { day: number; km: string; rank: string; bet
 	g.font = font(110);
 	g.fillText('ditoo', W / 2, 170);
 	g.font = font(40);
-	g.fillText(`#${o.day}`, W / 2, 225);
+	g.fillText(o.label, W / 2, 225);
 	g.font = font(150);
 	g.fillText(`${o.km} km`, W / 2, 400);
 	g.font = font(58);
@@ -148,7 +148,9 @@ export async function shareImage(o: { day: number; km: string; rank: string; bet
 	g.fillStyle = '#3f3347';
 	g.font = font(44);
 	g.fillText(o.invite, W / 2, 1245);
-	g.font = font(52);
-	g.fillText('ditoo.io', W / 2, 1310);
+	if (o.link) {
+		g.font = font(52);
+		g.fillText('ditoo.io', W / 2, 1310);
+	}
 	return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
 }
