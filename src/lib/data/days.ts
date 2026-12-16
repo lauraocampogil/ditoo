@@ -1,6 +1,7 @@
 // Daily prompts from day 2 on: same 7 prompts worldwide, one answer list for es/fr/en.
 import type { Answer, Lang, PlanetType, Prompt } from '../game/types';
 import { DAYS_A } from './days-a';
+import { DAYS_B } from './days-b';
 
 export interface PromptDef {
 	/** Original mode, used by group games (solo play always rewards rarity). */
@@ -12,7 +13,7 @@ export interface PromptDef {
 }
 export type DayDef = PromptDef[];
 
-export const DAYS: DayDef[] = [...DAYS_A];
+export const DAYS: DayDef[] = [...DAYS_A, ...DAYS_B];
 
 const L: Lang[] = ['es', 'fr', 'en'];
 
