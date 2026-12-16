@@ -6,6 +6,7 @@
 	import { score, rankOf, typeAvg, isBanned } from '../lib/game/scoring';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
 	import { shareText } from '../lib/game/share';
+	import Logo from '../lib/components/Logo.svelte';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 
 	const K = 6; // px of altitude per point
@@ -75,7 +76,13 @@
 		document.documentElement.lang = l;
 	}
 
+	const word = $derived(phase === 'fly' ? last?.answer || '…' : phase === 'ask' ? answer || '?' : '?');
+
 	onMount(() => {
+		// Hand-drawn "boiling" lines: switch the noise seed a few times a second
+		const boils = document.querySelectorAll('.boil');
+		let seed = 1;
+		const boil = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : setInterval(() => { seed = (seed % 3) + 1; boils.forEach((b) => b.setAttribute('seed', String(seed))); }, 140);
 		saved = load();
 		setLang(saved.lang ?? detectLang());
 		const tickCd = () => {
@@ -214,16 +221,21 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (sheet = null)} />
 
 <main class="game">
+	<svg class="defs" aria-hidden="true">
+		<filter id="dt-rough" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence class="boil" type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="3.5" /></filter>
+		<filter id="dt-rough2" x="-10%" y="-25%" width="120%" height="150%"><feTurbulence class="boil" type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="5" /></filter>
+		<symbol id="dt-cloud" viewBox="0 0 100 46"><path filter="url(#dt-rough)" d="M10 40 C 0 40 0 24 14 24 C 14 10 34 6 40 18 C 46 4 70 6 70 22 C 86 18 96 40 80 40 Z" fill="#fff" stroke="#3f3347" stroke-width="2.2" stroke-linejoin="round" /></symbol>
+	</svg>
 	<!-- One continuous sky: it gets darker with every question, because you are getting closer to space -->
 	<div class="world" bind:this={worldEl} aria-hidden="true">
 		{#each STARS as s}
 			<span class="star" style="left:{s.x}%; bottom:{s.y}px; width:{s.s}px; height:{s.s}px; animation-delay:{s.d}s"></span>
 		{/each}
-		<span class="cloud" style="left:8%; bottom:330px; width:96px"></span>
-		<span class="cloud" style="right:10%; bottom:520px; width:70px"></span>
-		<span class="cloud" style="left:26%; bottom:760px; width:84px"></span>
-		<span class="cloud" style="right:18%; bottom:980px; width:60px"></span>
-		<span class="cloud" style="left:12%; bottom:1240px; width:72px; opacity:.5"></span>
+		<svg class="cloud" viewBox="0 0 100 46" style="left:8%; bottom:330px; width:96px"><use href="#dt-cloud" /></svg>
+		<svg class="cloud" viewBox="0 0 100 46" style="right:10%; bottom:520px; width:70px"><use href="#dt-cloud" /></svg>
+		<svg class="cloud" viewBox="0 0 100 46" style="left:26%; bottom:760px; width:84px"><use href="#dt-cloud" /></svg>
+		<svg class="cloud" viewBox="0 0 100 46" style="right:18%; bottom:980px; width:60px"><use href="#dt-cloud" /></svg>
+		<svg class="cloud" viewBox="0 0 100 46" style="left:12%; bottom:1240px; width:72px; opacity:.5"><use href="#dt-cloud" /></svg>
 		<span class="moon" class:dim={phase === 'end'}></span>
 		{#if phase === 'ask' || phase === 'fly'}
 			{#each LANDMARKS as [y, txt]}
@@ -244,9 +256,13 @@
 				</div>
 			{/each}
 		{/if}
-		<div class="hill back"></div>
-		<div class="hill mid"></div>
-		<div class="hill front"></div>
+		<svg class="hills" viewBox="0 0 400 150" preserveAspectRatio="none">
+			<g filter="url(#dt-rough2)" stroke="#3f3347" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+				<path d="M-10 70 C 60 24 150 26 230 64 C 280 40 350 36 410 60 L 410 160 L -10 160 Z" fill="#f2b8a6" />
+				<path d="M-10 110 C 80 70 160 76 240 104 C 300 86 370 88 410 100 L 410 160 L -10 160 Z" fill="#e8998c" />
+				<path d="M50 84 l3 -9 M58 82 l1 -8 M310 70 l2 -8 M318 72 l0 -8 M160 112 l2 -7" fill="none" stroke-width="2" />
+			</g>
+		</svg>
 	</div>
 
 	<!-- The balloon carrying your answer -->
@@ -257,11 +273,18 @@
 					<span class="puff" style="left:calc(50% + {s.x}px)"></span>
 				{/each}
 			{/if}
-			<div class="balloon" class:ecl={phase !== 'home' && prompt?.type === 'eclipse'}>
-				<span>{phase === 'fly' ? last?.answer || '…' : phase === 'ask' ? answer || '?' : 'ditoo'}</span>
+			<div class="balloon" style="width:{Math.min(230, Math.max(104, word.length * 12 + 56))}px">
+				<svg viewBox="0 0 120 190" preserveAspectRatio="none" aria-hidden="true">
+					<g filter="url(#dt-rough)" stroke="#3f3347" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M60 8 C 98 8 114 38 110 70 C 106 104 80 124 66 132 L 54 132 C 40 124 14 104 10 70 C 6 38 22 8 60 8 Z" fill={phase !== 'home' && prompt?.type === 'eclipse' ? '#f4b6c2' : '#f6c9a8'} stroke-width="3" vector-effect="non-scaling-stroke" />
+						<path d="M60 10 C 44 30 40 90 56 132 M60 10 C 76 30 82 90 66 132" fill="none" stroke-width="2" opacity=".35" vector-effect="non-scaling-stroke" />
+						<path d="M26 48 C 30 34 38 24 48 20" fill="none" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke" />
+						<path d="M54 132 L 47 160 M66 132 L 73 160" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" />
+					</g>
+				</svg>
+				<div class="basket"><svg viewBox="0 0 40 26" aria-hidden="true"><g filter="url(#dt-rough)" stroke="#3f3347" stroke-width="2.5" stroke-linejoin="round"><path d="M3 3 L 37 3 L 33 23 L 7 23 Z" fill="#c99876" /><path d="M14 5 V 21 M20 5 V 21 M26 5 V 21" stroke-width="1.6" opacity=".6" /></g></svg></div>
+				<span>{word}</span>
 			</div>
-			<div class="ropes"></div>
-			<div class="basket"></div>
 		</div>
 	{/if}
 
@@ -313,7 +336,7 @@
 			</div>
 		</header>
 		<section class="center home">
-			<h1>ditoo</h1>
+			<h1><Logo /></h1>
 			<p class="tag">{t(lang, 'tagline')}</p>
 		</section>
 		<div class="bottom col">
@@ -330,6 +353,7 @@
 	<!-- End, among the stars -->
 	{#if phase === 'end'}
 		<section class="center end">
+			<div class="endlogo"><Logo balloons={false} color="#f7efd8" /></div>
 			<small>{t(lang, 'totalKm', { n: daily?.number ?? 1, km: fmt(total * 1000) })}</small>
 			<p class="you">{t(lang, 'youAre')}</p>
 			<h2>{t(lang, `rank.${rank}`)}</h2>
@@ -391,7 +415,7 @@
 		overflow: clip;
 		contain: strict;
 		background: #2b2850;
-		font-family: 'Josefin Sans', system-ui, sans-serif;
+		font-family: 'Patrick Hand', 'Comic Sans MS', system-ui, sans-serif;
 		color: var(--ink);
 	}
 	button {
@@ -416,23 +440,25 @@
 		opacity: 0.85;
 		animation: twinkle 3.2s ease-in-out infinite;
 	}
-	.cloud {
-		position: absolute;
-		height: 22px;
-		border-radius: 22px;
-		background: #fff;
-		opacity: 0.9;
+	.defs { position: absolute; width: 0; height: 0; }
+	.cloud { position: absolute; height: auto; opacity: 0.95; }
+	.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 160px; }
+	.balloon { position: relative; height: 150px; display: flex; justify-content: center; transition: width 0.25s; }
+	.balloon > svg { position: absolute; inset: 0 0 auto; width: 100%; height: 150px; overflow: visible; }
+	.balloon .basket { position: absolute; left: 50%; top: 125px; width: 30px; transform: translateX(-50%); }
+	.balloon .basket svg { display: block; width: 100%; overflow: visible; }
+	.balloon span {
+		position: relative;
+		margin-top: 36px;
+		max-width: 80%;
+		height: 32px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 22px;
+		color: var(--ink);
 	}
-	.cloud::before {
-		content: '';
-		position: absolute;
-		left: 20%;
-		bottom: 8px;
-		width: 42%;
-		height: 26px;
-		border-radius: 50%;
-		background: inherit;
-	}
+	.endlogo { width: 150px; margin-bottom: 14px; animation: rise 0.5s ease-out both; }
 	.moon {
 		position: absolute;
 		right: 14%;
@@ -442,7 +468,7 @@
 		border-radius: 50%;
 		background: #f7efd8;
 	}
-	.moon.dim { opacity: 0.25; transition: opacity 0.8s; }
+	.moon.dim { opacity: 0; transition: opacity 0.8s; }
 	.moon::after {
 		content: '';
 		position: absolute;
@@ -454,14 +480,6 @@
 		background: #e9dfc2;
 		box-shadow: 30px 18px 0 -3px #e9dfc2;
 	}
-	.hill {
-		position: absolute;
-		bottom: 0;
-		border-radius: 50% 50% 0 0;
-	}
-	.hill.back { left: -30%; right: -30%; height: 150px; background: #f2b8a6; }
-	.hill.mid { left: 30%; right: -40%; height: 110px; background: #eaa294; }
-	.hill.front { left: -40%; right: 40%; height: 78px; background: #e08f86; }
 	.landmark {
 		position: absolute;
 		left: 16px;
@@ -484,8 +502,8 @@
 		bottom: 6px;
 		transform-origin: right bottom;
 		font-size: 10px;
-		font-weight: 600;
-		letter-spacing: 0.3em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		color: rgba(63, 51, 71, 0.55);
 	}
 	.tier.night span { color: rgba(255, 255, 255, 0.65); }
@@ -501,7 +519,7 @@
 		background: rgba(255, 255, 255, 0.35);
 		color: rgba(63, 51, 71, 0.6);
 		font-size: 12px;
-		font-weight: 600;
+		font-weight: 400;
 		white-space: nowrap;
 	}
 	/* The balloon */
@@ -517,43 +535,7 @@
 		pointer-events: none;
 		will-change: transform;
 	}
-	.flyer.idle { bottom: 110px; animation: float 3.2s ease-in-out infinite; }
-	.balloon {
-		min-width: 84px;
-		max-width: 220px;
-		height: 96px;
-		padding: 0 22px;
-		border-radius: 50% 50% 46% 46% / 55% 55% 45% 45%;
-		background: var(--peach);
-		box-shadow: inset -10px -8px 0 rgba(122, 75, 58, 0.08), inset 8px 8px 0 rgba(255, 255, 255, 0.35);
-		display: grid;
-		place-items: center;
-		transition: background 0.4s;
-	}
-	.balloon.ecl { background: #f4b6c2; }
-	.balloon span {
-		max-width: 180px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-size: 17px;
-		font-weight: 700;
-		letter-spacing: 0.02em;
-		color: #7a4b3a;
-	}
-	.ropes {
-		width: 26px;
-		height: 30px;
-		border-left: 1.5px solid rgba(122, 75, 58, 0.5);
-		border-right: 1.5px solid rgba(122, 75, 58, 0.5);
-		clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
-	}
-	.basket {
-		width: 22px;
-		height: 16px;
-		border-radius: 3px 3px 6px 6px;
-		background: #b9886a;
-	}
+	.flyer.idle { bottom: 190px; animation: float 3.2s ease-in-out infinite; }
 	.puff {
 		position: absolute;
 		bottom: 4px;
@@ -583,7 +565,7 @@
 		background: rgba(255, 255, 255, 0.85);
 		color: var(--ink);
 		font-size: 16px;
-		font-weight: 600;
+		font-weight: 400;
 		transition: transform 0.15s;
 	}
 	.round:active { transform: scale(0.92); }
@@ -595,7 +577,7 @@
 		padding: 0 16px;
 		border-radius: 999px;
 		background: rgba(255, 255, 255, 0.85);
-		font-weight: 600;
+		font-weight: 400;
 	}
 	.score {
 		display: flex;
@@ -606,14 +588,14 @@
 	}
 	.score b {
 		font-size: 44px;
-		font-weight: 700;
+		font-weight: 400;
 		line-height: 1;
 		letter-spacing: -0.01em;
 	}
 	.score small {
 		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0.3em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 	}
 	.qn {
 		min-width: 42px;
@@ -623,7 +605,7 @@
 		display: grid;
 		place-items: center;
 		background: rgba(255, 255, 255, 0.85);
-		font-weight: 600;
+		font-weight: 400;
 		font-size: 15px;
 	}
 	.row { display: flex; align-items: center; gap: 8px; }
@@ -650,8 +632,8 @@
 	}
 	.kind {
 		font-size: 10px;
-		font-weight: 600;
-		letter-spacing: 0.28em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		text-transform: uppercase;
 		color: #c9953a;
 	}
@@ -659,7 +641,7 @@
 	.ask h2 {
 		margin: 10px 0 18px;
 		font-size: clamp(25px, 6vw, 32px);
-		font-weight: 600;
+		font-weight: 400;
 		line-height: 1.12;
 	}
 	.field {
@@ -676,7 +658,7 @@
 		border: 0;
 		background: transparent;
 		color: var(--ink);
-		font: 600 18px 'Josefin Sans', sans-serif;
+		font: 400 22px 'Patrick Hand', sans-serif;
 		letter-spacing: 0.02em;
 		outline: none;
 	}
@@ -688,8 +670,8 @@
 		background: var(--ink);
 		color: #fff;
 		font-size: 12px;
-		font-weight: 700;
-		letter-spacing: 0.2em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		transition: transform 0.15s;
 	}
 	.go:active { transform: scale(0.94); }
@@ -714,13 +696,13 @@
 		font-size: 13px;
 		color: var(--soft);
 	}
-	.err { color: #c4637a; font-weight: 600; }
+	.err { color: #c4637a; font-weight: 400; }
 	.reveal { top: 20%; }
 	.reveal h3 {
 		margin: 0;
 		font-size: clamp(44px, 12vw, 68px);
-		font-weight: 300;
-		letter-spacing: 0.14em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		line-height: 1;
 		color: #fff;
 		animation: pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
@@ -728,8 +710,8 @@
 	.pct {
 		margin: 12px 0 0;
 		font-size: 12px;
-		font-weight: 600;
-		letter-spacing: 0.22em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		text-transform: uppercase;
 		color: #fff;
 		animation: rise 0.4s ease-out 0.15s both;
@@ -764,55 +746,48 @@
 		background: var(--ink);
 		color: #fff;
 		font-size: 15px;
-		font-weight: 700;
-		letter-spacing: 0.24em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
 		transition: transform 0.12s, box-shadow 0.12s;
 	}
 	.play:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); }
 	.home { top: 15%; animation: in 0.6s ease-out both; }
-	.home h1 {
-		margin: 0;
-		font-size: clamp(70px, 19vw, 104px);
-		font-weight: 700;
-		line-height: 0.9;
-		letter-spacing: -0.02em;
-		color: var(--ink);
-	}
+	.home h1 { width: min(86%, 340px); margin: 0; }
 	.tag {
 		margin: 14px 0 0;
 		font-size: clamp(17px, 4.2vw, 21px);
 		color: var(--ink);
 	}
-	.links { display: flex; gap: 18px; }
+	.links { display: flex; gap: 14px; white-space: nowrap; }
 	.links button {
 		border: 0;
 		background: none;
 		color: var(--ink);
 		font-size: 12px;
-		font-weight: 600;
-		letter-spacing: 0.14em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		opacity: 0.75;
 	}
 	.foot {
 		margin: 0;
 		font-size: 11px;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.05em;
 		color: var(--ink);
 		opacity: 0.6;
 	}
 	.end { top: 50%; transform: translateY(-50%); color: #fff; }
-	.end small { font-size: 11px; font-weight: 600; letter-spacing: 0.24em; opacity: 0.7; animation: fade 0.4s both; }
-	.you { margin: 14px 0 0; font-size: 16px; letter-spacing: 0.2em; animation: rise 0.4s ease-out 0.15s both; }
+	.end small { font-size: 11px; font-weight: 400; letter-spacing: 0.05em; opacity: 0.7; animation: fade 0.4s both; }
+	.you { margin: 14px 0 0; font-size: 16px; letter-spacing: 0.05em; animation: rise 0.4s ease-out 0.15s both; }
 	.end h2 {
 		margin: 6px 0 0;
 		font-size: clamp(36px, 10vw, 56px);
-		font-weight: 700;
+		font-weight: 400;
 		line-height: 1.02;
 		color: #f7efd8;
 		animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s both;
 	}
-	.split { margin: 10px 0 16px; font-size: 13px; letter-spacing: 0.14em; opacity: 0.8; }
+	.split { margin: 10px 0 16px; font-size: 13px; letter-spacing: 0.05em; opacity: 0.8; }
 	.squares { display: flex; gap: 8px; margin-bottom: 16px; }
 	.squares span { width: 22px; height: 26px; border-radius: 50% 50% 46% 46%; background: var(--peach); animation: pop 0.35s ease-out both; }
 	.squares span.ecl { background: #f4b6c2; }
@@ -825,7 +800,7 @@
 		color: #fff;
 		text-align: left;
 		white-space: pre-wrap;
-		font: 500 14px 'Josefin Sans', sans-serif;
+		font: 400 16px 'Patrick Hand', sans-serif;
 	}
 	.end .play { background: #f7efd8; color: var(--ink); }
 	.textbtn {
@@ -834,8 +809,8 @@
 		background: none;
 		color: #fff;
 		font-size: 12px;
-		font-weight: 600;
-		letter-spacing: 0.2em;
+		font-weight: 400;
+		letter-spacing: 0.05em;
 		opacity: 0.75;
 	}
 	.scrim {
@@ -860,7 +835,7 @@
 		background: #fffaf6;
 		animation: in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 	}
-	.sheet h2 { margin: 0; font-size: 22px; font-weight: 600; }
+	.sheet h2 { margin: 0; font-size: 22px; font-weight: 400; }
 	.sheet p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--soft); }
 	.sheet .round { background: #f3e6dd; }
 	.item {
@@ -871,7 +846,7 @@
 		background: #f3e6dd;
 		color: var(--ink);
 		font-size: 15px;
-		font-weight: 600;
+		font-weight: 400;
 		text-align: left;
 	}
 	.item.on { background: var(--ink); color: #fff; }
@@ -885,7 +860,7 @@
 		place-items: center;
 		background: var(--peach);
 		color: #7a4b3a;
-		font-weight: 700;
+		font-weight: 400;
 	}
 	.sr { position: absolute; left: -9999px; }
 	@keyframes twinkle { 50% { opacity: 0.3; } }
