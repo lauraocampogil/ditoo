@@ -28,3 +28,13 @@ npm run dev
 3. Login con Google y clasificación (mundo, país, amigos, racha).
 4. Pago único de 5 € con Stripe: archivo e ilimitado.
 5. Modo grupo de 2 a 8 en tiempo real.
+
+## Publicar en Cloudflare Pages
+
+- Repositorio: `lauraocampogil/ditoo`, rama de producción `main`.
+- Framework preset: SvelteKit (o «None»).
+- Comando de build: `npm run build`
+- Carpeta de salida: `build`
+- Node: versión 22 (archivo `.nvmrc`).
+
+La web es 100 % estática; Supabase (cuentas, amigos, grupo, comprobación con IA) se usa desde el navegador.
