@@ -6,19 +6,24 @@ import { EN } from '../data/en';
 import { EXTRA, EXTRA_SHARE } from '../data/extra';
 import { DAYS, dayPrompts } from '../data/days';
 
-/** Day #1 of Ditoo. Every player in the world gets the same daily set (UTC midnight). */
+/** Day #1 of Ditoo. A new mission starts at local midnight, like Wordle: everyone on the same date plays the same set. */
 export const LAUNCH = Date.UTC(2026, 11, 16);
 const DAY = 86_400_000;
 
 const BANK: Record<Lang, RawDay[]> = { es: ES, fr: FR, en: EN };
 
+function localDay(now: number): number {
+	const d = new Date(now);
+	return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
 export function dayNumber(now = Date.now()): number {
-	return Math.max(1, Math.floor((now - LAUNCH) / DAY) + 1);
+	return Math.max(1, Math.round((localDay(now) - LAUNCH) / DAY) + 1);
 }
 
 export function msToNext(now = Date.now()): number {
-	const n = dayNumber(now);
-	return LAUNCH + n * DAY - now;
+	const d = new Date(now);
+	return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now;
 }
 
 /** How many different days exist (day 1 + the shared day bank). After that the bank cycles. */
