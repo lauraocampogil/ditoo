@@ -3,6 +3,7 @@ import { parseDay, type RawDay } from '../data/parse';
 import { ES } from '../data/es';
 import { FR } from '../data/fr';
 import { EN } from '../data/en';
+import { EXTRA, EXTRA_SHARE } from '../data/extra';
 
 /** Day #1 of Ditoo. Every player in the world gets the same daily set (UTC midnight). */
 export const LAUNCH = Date.UTC(2026, 11, 16);
@@ -22,6 +23,6 @@ export function msToNext(now = Date.now()): number {
 export function getDaily(lang: Lang, n = dayNumber()): Daily {
 	const bank = BANK[lang];
 	// Until the bank holds every day, cycle through what exists.
-	const raw = bank[(n - 1) % bank.length];
-	return { number: n, lang, prompts: parseDay(raw, lang, n) };
+	const idx = (n - 1) % bank.length;
+	return { number: n, lang, prompts: parseDay(bank[idx], lang, n, idx === 0 ? EXTRA[lang] : [], EXTRA_SHARE) };
 }

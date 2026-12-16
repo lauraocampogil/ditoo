@@ -19,7 +19,7 @@ export function clean(s: string): string {
 
 /** Small edit distance, used to forgive one typo in longer words. */
 function lev(a: string, b: string): number {
-	if (Math.abs(a.length - b.length) > 2) return 3;
+	if (Math.abs(a.length - b.length) > 3) return 9;
 	const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
 	for (let j = 1; j <= b.length; j++) d[0][j] = j;
 	for (let i = 1; i <= a.length; i++)
@@ -39,11 +39,33 @@ export function findAnswer(prompt: Prompt, input: string): Answer | null {
 	const all = prompt.answers.map((x) => ({ x, words: [x.w, ...(x.alt ?? [])].map(norm) }));
 	const exact = all.find(({ words }) => words.some((w) => f.includes(w)));
 	if (exact) return exact.x;
+	// "un plátano maduro" still counts as plátano
+	const tokens = a.split(' ');
+	if (tokens.length > 1) {
+		const inside = all.find(({ words }) => words.some((w) => w.length >= 4 && (tokens.includes(w) || a.includes(w))));
+		if (inside) return inside.x;
+	}
 	if (a.length >= 6) {
 		const near = all.find(({ words }) => words.some((w) => w.length >= 6 && lev(w, a) <= 1));
 		if (near) return near.x;
 	}
 	return null;
+}
+
+/** Closest correct answer for a misspelt one ("platno" → "plátano"), or null. */
+export function suggest(prompt: Prompt, input: string): string | null {
+	const a = clean(input);
+	if (a.length < 3) return null;
+	const max = a.length <= 4 ? 1 : a.length <= 7 ? 2 : 3;
+	let best: { w: string; d: number; p: number } | null = null;
+	for (const x of prompt.answers) {
+		for (const w of [x.w, ...(x.alt ?? [])]) {
+			const n = norm(w);
+			const d = n.startsWith(a) && a.length >= 4 ? 1 : lev(n, a);
+			if (d <= max && (!best || d < best.d || (d === best.d && x.p > best.p))) best = { w: x.w, d, p: x.p };
+		}
+	}
+	return best?.w ?? null;
 }
 
 export function isBanned(prompt: Prompt, input: string): boolean {
@@ -70,15 +92,17 @@ export function score(prompt: Prompt, input: string): Result {
 		return { ...base, hit: null, share: null, pts: 0, tier: 'tierra', valid: false };
 	}
 	const hit = findAnswer(prompt, answer);
-	const share = hit ? hit.p : UNKNOWN_SHARE;
+	// An answer Ditoo does not know earns nothing (it goes to review instead of giving free points)
+	if (!hit) return { ...base, hit: null, share: null, pts: 0, tier: 'tierra', valid: false };
+	const share = hit.p;
 	let pts: number;
 	if (prompt.type === 'eco') {
 		const top = Math.max(...prompt.answers.map((x) => x.p));
-		pts = hit ? Math.max(1, Math.round((share / top) * 100)) : 1;
+		pts = Math.max(1, Math.round((share / top) * 100));
 	} else {
 		pts = Math.max(5, Math.min(100, Math.round((100 * Math.log10(100 / share)) / 3)));
 	}
-	return { ...base, hit: hit?.w ?? null, share: hit ? share : null, pts, tier: tierOf(pts), valid: true };
+	return { ...base, hit: hit.w, share, pts, tier: tierOf(pts), valid: true };
 }
 
 export type Rank = 'comun' | 'raro' | 'unico' | 'legendario';

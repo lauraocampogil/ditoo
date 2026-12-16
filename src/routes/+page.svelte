@@ -3,10 +3,10 @@
 	import gsap from 'gsap';
 	import { t, detectLang, LANGS } from '../lib/i18n';
 	import { getDaily, dayNumber, msToNext } from '../lib/game/daily';
-	import { score, rankOf, typeAvg, isBanned } from '../lib/game/scoring';
+	import { score, rankOf, typeAvg, isBanned, findAnswer, suggest } from '../lib/game/scoring';
+	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
-	import { shareText } from '../lib/game/share';
-	import Logo from '../lib/components/Logo.svelte';
+		import Logo from '../lib/components/Logo.svelte';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 
 	const K = 6; // px of altitude per point
@@ -50,6 +50,7 @@
 	let shownKm = $state(0);
 	let crossed = $state<number[]>([]);
 	let copied = $state(false);
+	let hint = $state<string | null>(null);
 	let countdown = $state('');
 	let sparks = $state<{ id: number; x: number; c: string }[]>([]);
 
@@ -140,6 +141,14 @@
 			err = t(lang, 'banned', { w: answer.trim() });
 			return;
 		}
+		// Unknown word: suggest the right spelling, or let the player try again while time runs
+		if (!force && answer.trim() && !findAnswer(prompt, answer)) {
+			hint = suggest(prompt, answer);
+			err = hint ? '' : t(lang, 'unknownWord', { w: answer.trim() });
+			if (!hint) inputEl?.select();
+			return;
+		}
+		hint = null;
 		clearInterval(timer);
 		const r = score(prompt, force && answer.trim() && isBanned(prompt, answer) ? '' : answer);
 		results = [...results, r];
@@ -178,6 +187,44 @@
 		}, 90);
 	}
 
+	function acceptHint() {
+		if (!hint) return;
+		answer = hint;
+		hint = null;
+		submit();
+	}
+
+	const pct = (p: number) => {
+		const v = p >= 10 ? Math.round(p) : p >= 1 ? Math.round(p * 10) / 10 : p >= 0.1 ? Math.round(p * 10) / 10 : 0.1;
+		const txt = String(v).replace('.', lang === 'en' ? '.' : ',');
+		return p < 0.1 ? `<${txt} %` : lang === 'en' ? `${txt}%` : `${txt} %`;
+	};
+
+	// Where the answer sits between "everyone said it" and "only you said it"
+	const specPos = (share: number) => {
+		const c = Math.log10(share / 0.03) / Math.log10(50 / 0.03);
+		return Math.round((1 - Math.min(1, Math.max(0, c))) * 92 + 4);
+	};
+
+	// What people said most (anonymous), with the player's answer marked
+	const topRows = $derived.by(() => {
+		if (!daily || !last) return [];
+		const pr = daily.prompts.find((x) => x.id === last.promptId);
+		if (!pr) return [];
+		const top = pr.answers[0].p;
+		const rows = pr.answers.slice(0, 5).map((a) => ({ w: a.w, p: a.p, width: Math.max(3, (a.p / top) * 100), mine: a.w === last.hit }));
+		if (last.hit && !rows.some((r) => r.mine)) {
+			const a = pr.answers.find((x) => x.w === last.hit);
+			if (a) rows.push({ w: a.w, p: a.p, width: Math.max(3, (a.p / top) * 100), mine: true });
+		}
+		return rows;
+	});
+
+	const totals = $derived(phase === 'end' && daily ? simulateTotals(daily) : []);
+	const better = $derived(percentile(totals, total));
+	const curve = $derived(curvePath(totals, 320, 96));
+	const LEVELS: [Tier, string][] = [['ditoo', '100'], ['luna', '80–99'], ['orbita', '60–79'], ['estratosfera', '40–59'], ['nubes', '20–39'], ['tierra', '0–19']];
+
 	function next() {
 		if (!daily) return;
 		if (i < 6) {
@@ -199,14 +246,30 @@
 
 	async function share() {
 		if (!daily) return;
-		const text = shareText(lang, daily.number, results);
+		const rankTxt = t(lang, `rank.${rank}`);
+		const km = fmt(total * 1000);
+		const text = `${t(lang, 'shareLine', { n: daily.number, km, rank: rankTxt })}\n${t(lang, 'shareInvite')} · ditoo.io`;
 		try {
-			if (navigator.share) await navigator.share({ text });
-			else {
-				await navigator.clipboard.writeText(text);
-				copied = true;
-				setTimeout(() => (copied = false), 2000);
+			const blob = await shareImage({ day: daily.number, km, rank: rankTxt, better: t(lang, 'better', { p: better }), invite: t(lang, 'shareInvite'), results });
+			const file = blob ? new File([blob], `ditoo-${daily.number}.png`, { type: 'image/png' }) : null;
+			if (file && navigator.canShare?.({ files: [file] })) {
+				await navigator.share({ files: [file], text });
+				return;
 			}
+			if (navigator.share && !file) {
+				await navigator.share({ text });
+				return;
+			}
+			if (file) {
+				const a = document.createElement('a');
+				a.href = URL.createObjectURL(file);
+				a.download = file.name;
+				a.click();
+				setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+			}
+			await navigator.clipboard?.writeText(text).catch(() => {});
+			copied = true;
+			setTimeout(() => (copied = false), 2500);
 		} catch {
 			/* user closed the share sheet */
 		}
@@ -242,12 +305,6 @@
 				<div class="landmark" class:night={onNight(y)} style="bottom:{y}px">{txt[lang]}</div>
 			{/each}
 		{/if}
-		{#each results as r, k}
-			{#if !(phase === 'fly' && k === results.length - 1)}
-				{@const y = results.slice(0, k + 1).reduce((s, x) => s + x.pts, 0) * K + L}
-				<div class="ghost-balloon" style="bottom:{y + 46}px">{r.answer || '—'}</div>
-			{/if}
-		{/each}
 		{#if phase === 'ask' || phase === 'fly'}
 			{#each TIERS as [p, tr], k}
 				{@const y = base + L + 60 + p * K}
@@ -303,24 +360,50 @@
 	<!-- The question, in the centre -->
 	{#if phase === 'ask' && prompt}
 		<section class="center ask" aria-live="polite">
-			<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, `type.${prompt.type}`)} · {t(lang, `rule.${prompt.type}`)}</span>
+			<div class="qhead">
+				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, `type.${prompt.type}`)} · {t(lang, `rule.${prompt.type}`)}</span>
+				<span class="secs" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
+					<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><circle class="run" cx="20" cy="20" r="17" style="stroke-dashoffset:{107 - (time / TIME) * 107}" /></svg>
+					<b>{time}</b>
+				</span>
+			</div>
 			<h2>{prompt.text}</h2>
 			<form class="field" onsubmit={(e) => { e.preventDefault(); submit(); }}>
 				<label for="resp" class="sr">{prompt.text}</label>
-				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={() => (err = '')} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
+				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={() => { err = ''; hint = null; }} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
 				<button type="submit" class="go">{t(lang, 'launch')}</button>
 			</form>
 			<div class="timer"><i style="width:{(time / TIME) * 100}%" class:low={time <= 5}></i></div>
-			{#if err}<p class="err" role="alert">{err}</p>{:else}<p class="hint">{t(lang, `hint.${prompt.type}`)}</p>{/if}
+			{#if hint}
+				<button class="sugg" onclick={acceptHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>
+			{:else if err}<p class="err" role="alert">{err}</p>{:else}<p class="hint">{t(lang, `hint.${prompt.type}`)}</p>{/if}
 		</section>
 	{/if}
 
 	<!-- What happened -->
 	{#if phase === 'fly' && revealed && last}
 		<section class="center reveal" aria-live="polite">
-			<h3>{tierName(last.tier)}</h3>
-			<p class="pct">{!last.valid ? t(lang, 'noAnswer') : last.share != null ? t(lang, 'saidBy', { p: String(last.share).replace('.', lang === 'en' ? '.' : ',') }) : t(lang, 'unknown')} · +{last.pts}</p>
-			<p class="quip">{t(lang, `q.${last.type}.${last.tier}`)}</p>
+			<div class="rhead">
+				<h3>{tierName(last.tier)}</h3>
+				<b class="plus">+{last.pts}</b>
+			</div>
+			<p class="quip">{last.valid ? t(lang, `q.${last.type}.${last.tier}`) : last.answer ? t(lang, 'unknownWord', { w: last.answer }) : t(lang, 'noAnswer')}</p>
+			{#if last.valid && last.share != null}
+				<div class="spectrum">
+					<div class="track"><i class="mark" class:ecl={last.type === 'eclipse'} style="left:{specPos(last.share)}%"><span>{last.answer}</span></i></div>
+					<div class="ends"><span>{t(lang, 'everyone')}</span><span>{t(lang, 'onlyYou')}</span></div>
+				</div>
+			{/if}
+			<p class="toplabel">{t(lang, 'topSaid')}</p>
+			<ul class="bars">
+				{#each topRows as row, k (row.w)}
+					<li class:mine={row.mine} style="animation-delay:{0.1 + k * 0.06}s">
+						<span class="w">{row.w}{#if row.mine} <em>· {t(lang, 'you')}</em>{/if}</span>
+						<span class="bar"><i style="width:{row.width}%"></i></span>
+						<span class="p">{pct(row.p)}</span>
+					</li>
+				{/each}
+			</ul>
 		</section>
 		<div class="bottom"><button class="play" onclick={next}>{i < 6 ? t(lang, 'continue') : t(lang, 'seeResult')}</button></div>
 	{/if}
@@ -350,22 +433,60 @@
 		</div>
 	{/if}
 
-	<!-- End, among the stars -->
+	<!-- End, among the stars (Krillion-style summary) -->
 	{#if phase === 'end'}
-		<section class="center end">
-			<div class="endlogo"><Logo balloons={false} color="#f7efd8" /></div>
-			<small>{t(lang, 'totalKm', { n: daily?.number ?? 1, km: fmt(total * 1000) })}</small>
-			<p class="you">{t(lang, 'youAre')}</p>
-			<h2>{t(lang, `rank.${rank}`)}</h2>
-			<p class="split">{t(lang, 'type.eco')} {typeAvg(results, 'eco')}% · {t(lang, 'type.eclipse')} {typeAvg(results, 'eclipse')}%</p>
-			<div class="squares">
-				{#each results as r, k}
-					<span class:ecl={r.type === 'eclipse'} style="opacity:{0.3 + (r.pts / 100) * 0.7}; animation-delay:{0.8 + k * 0.08}s" title="{r.answer} · {r.pts}"></span>
-				{/each}
+		<section class="endpage">
+			<div class="endinner">
+				<div class="endlogo"><Logo balloons={false} color="#f7efd8" /></div>
+				<p class="eyebrow">{t(lang, 'complete', { n: daily?.number ?? 1 })}</p>
+				<div class="bigscore"><b>{fmt(total * 1000)}</b><small>km</small></div>
+				<p class="you">{t(lang, 'youAre')}</p>
+				<h2>{t(lang, `rank.${rank}`)}</h2>
+				<p class="split">{t(lang, 'type.eco')} {typeAvg(results, 'eco')} · {t(lang, 'type.eclipse')} {typeAvg(results, 'eclipse')}</p>
+
+				<figure class="curve">
+					<svg viewBox="0 0 320 120" aria-label={t(lang, 'better', { p: better })}>
+						<path d={curve.area} fill="rgba(247,239,216,.12)" />
+						<path d={curve.line} fill="none" stroke="#f7efd8" stroke-width="2" />
+						{#each [0, 100, 200, 300, 400, 500, 600, 700] as v}
+							<text x={(v / 700) * 316 + 2} y="116" text-anchor="middle">{v}</text>
+						{/each}
+						<line x1={(Math.min(total, 700) / 700) * 320} x2={(Math.min(total, 700) / 700) * 320} y1="8" y2="96" stroke="#f4b6c2" stroke-width="2" stroke-dasharray="3 4" />
+						<circle cx={(Math.min(total, 700) / 700) * 320} cy="96" r="5" fill="#f4b6c2" />
+						<text class="me" x={Math.min(300, Math.max(16, (Math.min(total, 700) / 700) * 320))} y="6" text-anchor="middle">{t(lang, 'you').toUpperCase()}</text>
+					</svg>
+					<figcaption>{t(lang, 'better', { p: better })}</figcaption>
+				</figure>
+
+				<h4 class="sect">{t(lang, 'flightLog')} <span>{t(lang, 'flightSub')}</span></h4>
+				<div class="log">
+					{#each results as r, k}
+						<div class="col" style="animation-delay:{0.2 + k * 0.08}s">
+							<div class="air">
+								<span class="string" style="height:{8 + r.pts * 0.8}%"></span>
+								<span class="bal" style="bottom:{8 + r.pts * 0.8}%; background:{r.valid ? TIER_FILL[r.tier] : 'rgba(255,255,255,.25)'}" title={String(r.pts)}></span>
+							</div>
+							<span class="num">{k + 1}</span>
+							<span class="ans">{r.answer || '—'}</span>
+						</div>
+					{/each}
+				</div>
+
+				<h4 class="sect">{t(lang, 'levels')}</h4>
+				<ul class="legend">
+					{#each LEVELS as [tr, range]}
+						<li class:on={results.some((r) => r.tier === tr)}>
+							<i style="background:{TIER_FILL[tr]}"></i>
+							<span class="rng">{range}</span>
+							<b>{tierName(tr)}</b>
+							<span class="d">{t(lang, `td.${tr}`)}</span>
+						</li>
+					{/each}
+				</ul>
+
+				<button class="play" onclick={share}>{copied ? t(lang, 'saved') : t(lang, 'share')}</button>
+				<button class="textbtn" onclick={home}>{t(lang, 'home')}</button>
 			</div>
-			<pre class="sharebox">{daily ? shareText(lang, daily.number, results) : ''}</pre>
-			<button class="play" onclick={share}>{copied ? t(lang, 'copied') : t(lang, 'share')}</button>
-			<button class="textbtn" onclick={home}>{t(lang, 'home')}</button>
 		</section>
 	{/if}
 
@@ -510,18 +631,6 @@
 	.tier.crossed span { animation: flash 0.7s ease-out both; }
 	.tier.hit { border-top: 2px solid #fff; }
 	.tier.hit span { color: #fff; }
-	.ghost-balloon {
-		position: absolute;
-		left: 50%;
-		transform: translateX(-50%);
-		padding: 10px 14px;
-		border-radius: 50% 50% 46% 46%;
-		background: rgba(255, 255, 255, 0.35);
-		color: rgba(63, 51, 71, 0.6);
-		font-size: 12px;
-		font-weight: 400;
-		white-space: nowrap;
-	}
 	/* The balloon */
 	.flyer {
 		position: absolute;
@@ -707,15 +816,6 @@
 		color: #fff;
 		animation: pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 	}
-	.pct {
-		margin: 12px 0 0;
-		font-size: 12px;
-		font-weight: 400;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		color: #fff;
-		animation: rise 0.4s ease-out 0.15s both;
-	}
 	.quip {
 		margin: 10px 0 0;
 		font-size: 16px;
@@ -776,33 +876,8 @@
 		color: var(--ink);
 		opacity: 0.6;
 	}
-	.end { top: 50%; transform: translateY(-50%); color: #fff; }
-	.end small { font-size: 11px; font-weight: 400; letter-spacing: 0.05em; opacity: 0.7; animation: fade 0.4s both; }
 	.you { margin: 14px 0 0; font-size: 16px; letter-spacing: 0.05em; animation: rise 0.4s ease-out 0.15s both; }
-	.end h2 {
-		margin: 6px 0 0;
-		font-size: clamp(36px, 10vw, 56px);
-		font-weight: 400;
-		line-height: 1.02;
-		color: #f7efd8;
-		animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s both;
-	}
 	.split { margin: 10px 0 16px; font-size: 13px; letter-spacing: 0.05em; opacity: 0.8; }
-	.squares { display: flex; gap: 8px; margin-bottom: 16px; }
-	.squares span { width: 22px; height: 26px; border-radius: 50% 50% 46% 46%; background: var(--peach); animation: pop 0.35s ease-out both; }
-	.squares span.ecl { background: #f4b6c2; }
-	.sharebox {
-		width: min(100%, 320px);
-		margin: 0 0 16px;
-		padding: 12px 16px;
-		border-radius: 16px;
-		background: rgba(255, 255, 255, 0.1);
-		color: #fff;
-		text-align: left;
-		white-space: pre-wrap;
-		font: 400 16px 'Patrick Hand', sans-serif;
-	}
-	.end .play { background: #f7efd8; color: var(--ink); }
 	.textbtn {
 		margin-top: 12px;
 		border: 0;
@@ -878,10 +953,101 @@
 		from { transform: translateY(0) scale(1); opacity: 0.9; }
 		to { transform: translateY(50px) scale(1.8); opacity: 0; }
 	}
+	/* question header: kind + seconds left */
+	.qhead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.qhead .kind { text-align: left; }
+	.secs { position: relative; width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; }
+	.secs svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+	.secs circle { fill: none; stroke: #f0e2da; stroke-width: 4; }
+	.secs circle.run { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 107; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+	.secs b { font-size: 22px; font-weight: 400; }
+	.secs.low circle.run { stroke: var(--rose); }
+	.secs.low b { color: var(--rose); animation: pulse 1s ease-in-out infinite; }
+	.ask h2 { margin-top: 4px; }
+	.sugg {
+		margin: 12px 0 0;
+		padding: 9px 16px;
+		border: 2px dashed var(--ink);
+		border-radius: 999px;
+		background: #fff3e8;
+		color: var(--ink);
+		font: 400 18px 'Patrick Hand', sans-serif;
+		animation: pop 0.3s ease-out both;
+	}
+	.sugg b { font-weight: 400; text-decoration: underline; text-decoration-thickness: 2px; }
+	/* after each answer: a card with the spectrum and what people said most */
+	.center.reveal {
+		top: 13%;
+		padding: 18px 20px 16px;
+		border-radius: 26px;
+		background: rgba(255, 250, 246, 0.96);
+		box-shadow: 0 12px 30px rgba(20, 21, 47, 0.18);
+		color: var(--ink);
+		align-items: stretch;
+		text-align: left;
+		animation: in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+	}
+	.rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+	.center.reveal h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: clamp(26px, 7.5vw, 40px); font-weight: 400; letter-spacing: 0.04em; line-height: 1; color: var(--ink); animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+	.plus { font-size: 24px; font-weight: 400; color: #c9953a; }
+	.center.reveal .quip { margin: 6px 0 0; font-size: 18px; color: var(--soft); opacity: 1; animation: none; }
+	.spectrum { margin: 30px 4px 2px; }
+	.track { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #f6c9a8, #f4b6c2 50%, #b8a6e3); border: 1.5px solid var(--ink); }
+	.mark { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #f6c9a8; border: 2.5px solid var(--ink); animation: slide 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+	.mark.ecl { background: #f4b6c2; }
+	.mark span { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-style: normal; }
+	.ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; letter-spacing: 0.06em; color: var(--soft); }
+	.toplabel { margin: 14px 0 6px; font-size: 12px; letter-spacing: 0.08em; color: var(--soft); }
+	.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+	.bars li { display: grid; grid-template-columns: minmax(70px, 34%) 1fr 54px; align-items: center; gap: 8px; font-size: 16px; animation: rise 0.35s ease-out both; }
+	.bars .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.bars em { font-style: normal; color: #c4637a; }
+	.bars .bar { height: 12px; border-radius: 999px; background: #f3e6dd; overflow: hidden; }
+	.bars .bar i { display: block; height: 100%; border-radius: 999px; background: #d9c8d6; transform-origin: left; animation: grow 0.7s ease-out both; }
+	.bars .p { text-align: right; font-size: 14px; color: var(--soft); }
+	.bars li.mine .bar i { background: var(--ink); }
+	.bars li.mine .w, .bars li.mine .p { color: var(--ink); }
+	/* end page */
+	.endpage { position: absolute; inset: 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
+	.endinner { width: min(100% - 32px, 440px); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 0 48px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+	.endpage .endlogo { width: 120px; margin-bottom: 10px; }
+	.eyebrow { margin: 0; font-size: 14px; letter-spacing: 0.12em; opacity: 0.75; }
+	.bigscore { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s both; }
+	.bigscore b { font-size: clamp(54px, 16vw, 78px); font-weight: 400; line-height: 1; }
+	.bigscore small { font-size: 20px; }
+	.endpage .you { margin: 14px 0 0; font-size: 16px; letter-spacing: 0.1em; }
+	.endpage h2 { margin: 2px 0 0; font-size: clamp(34px, 9vw, 46px); font-weight: 400; line-height: 1.05; color: #f2c55b; animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s both; }
+	.endpage .split { margin: 8px 0 0; font-size: 14px; letter-spacing: 0.06em; opacity: 0.75; }
+	.curve { width: 100%; margin: 26px 0 0; }
+	.curve svg { width: 100%; height: auto; overflow: visible; }
+	.curve text { fill: rgba(247, 239, 216, 0.55); font: 400 11px 'Patrick Hand', sans-serif; }
+	.curve text.me { fill: #f4b6c2; font-size: 14px; }
+	.curve figcaption { margin-top: 8px; font-size: 15px; letter-spacing: 0.06em; color: #8fc1e8; }
+	.sect { width: 100%; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px dashed rgba(247, 239, 216, 0.3); font-size: 15px; font-weight: 400; letter-spacing: 0.1em; text-align: left; }
+	.sect span { margin-left: 8px; font-size: 13px; opacity: 0.55; letter-spacing: 0.04em; }
+	.log { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+	.log .col { display: flex; flex-direction: column; align-items: center; min-width: 0; animation: rise 0.4s ease-out both; }
+	.log .air { position: relative; width: 100%; height: 170px; border-bottom: 1.5px solid rgba(247, 239, 216, 0.35); }
+	.log .string { position: absolute; left: 50%; bottom: 0; width: 1.5px; background: rgba(247, 239, 216, 0.5); }
+	.log .bal { position: absolute; left: 50%; width: 22px; height: 27px; margin-left: -11px; border-radius: 50% 50% 46% 46%; border: 2px solid #f7efd8; }
+	.log .num { margin-top: 4px; font-size: 13px; opacity: 0.55; }
+	.log .ans { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+	.legend { width: 100%; list-style: none; margin: 0 0 26px; padding: 0; display: grid; }
+	.legend li { display: grid; grid-template-columns: 14px 46px auto 1fr; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(247, 239, 216, 0.12); text-align: left; font-size: 15px; opacity: 0.55; }
+	.legend li.on { opacity: 1; }
+	.legend i { width: 14px; height: 17px; border-radius: 50% 50% 46% 46%; }
+	.legend .rng { font-size: 13px; opacity: 0.7; }
+	.legend b { font-weight: 400; letter-spacing: 0.05em; }
+	.legend .d { font-size: 14px; opacity: 0.8; }
+	.endpage .play { background: #f7efd8; color: var(--ink); }
+	@keyframes pulse { 50% { transform: scale(1.15); } }
+	@keyframes grow { from { transform: scaleX(0); } }
+	@keyframes slide { from { left: 50%; opacity: 0; } }
 	@media (prefers-reduced-motion: reduce) {
 		.star, .flyer.idle { animation: none; }
 	}
 	@media (max-height: 680px) {
+		.center.reveal { top: 9%; padding-top: 12px; }
 		.ask { top: 12%; }
 		.home { top: 10%; }
 	}

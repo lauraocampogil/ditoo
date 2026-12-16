@@ -25,12 +25,32 @@ export function parseAnswers(a: string): Answer[] {
 		.sort((x, y) => y.p - x.p);
 }
 
-export function parseDay(day: RawDay, lang: string, n: number): Prompt[] {
+const key = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+/** Rare-but-correct answers are merged in; an answer already in the main list keeps its share. */
+export function mergeExtra(main: Answer[], extra: string | undefined, share: number): Answer[] {
+	if (!extra) return main;
+	const seen = new Set(main.flatMap((a) => [a.w, ...(a.alt ?? [])].map(key)));
+	const add = parseAnswers(
+		extra
+			.split(',')
+			.map((x) => x.trim())
+			.filter(Boolean)
+			.map((x) => {
+				const [w, alias] = x.split('|');
+				return /:\d/.test(w) ? x : `${w}:${share}${alias ? '|' + alias : ''}`;
+			})
+			.join(',')
+	).filter((a) => !seen.has(key(a.w)));
+	return [...main, ...add].sort((x, y) => y.p - x.p);
+}
+
+export function parseDay(day: RawDay, lang: string, n: number, extra: string[][] = [], share = 0.05): Prompt[] {
 	return day.map((r, k) => ({
 		id: `${lang}-${n}-${k + 1}`,
 		type: r.type,
 		text: r.text,
 		ban: r.ban,
-		answers: parseAnswers(r.a)
+		answers: mergeExtra(parseAnswers(r.a), extra[k]?.[0], share)
 	}));
 }
