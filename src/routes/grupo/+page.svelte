@@ -137,7 +137,6 @@
 			</div>
 			{#if s.phase === 'ask'}
 				<span class="secs" class:low={left <= 5}>
-					<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><circle class="run" cx="20" cy="20" r="17" style="stroke-dashoffset:{107 - (left / TIME) * 107}" /></svg>
 					<b>{left}</b>
 				</span>
 			{:else if s.phase === 'lobby'}
@@ -260,11 +259,7 @@
 	.players b, .rank b { font-weight: 400; font-size: 20px; }
 	.rank li { grid-template-columns: 28px 44px 1fr auto; }
 	.pos { font-size: 22px; color: #8a6f8f; }
-	.secs { position: relative; width: 50px; height: 50px; display: grid; place-items: center; }
-	.secs svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-	.secs circle { fill: none; stroke: #f0e2da; stroke-width: 4; }
-	.secs circle.run { stroke: #3f3347; stroke-linecap: round; stroke-dasharray: 107; transition: stroke-dashoffset 0.25s linear; }
-	.secs b { font-size: 22px; font-weight: 400; }
-	.secs.low circle.run { stroke: #e8738a; }
+	.secs { position: relative; min-width: 44px; display: grid; place-items: center; }
+	.secs b { font-size: 32px; font-weight: 400; line-height: 1; }
 	.secs.low b { color: #e8738a; }
 </style>

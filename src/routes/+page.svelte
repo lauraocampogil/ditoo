@@ -8,10 +8,12 @@
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
 		import Logo from '../lib/components/Logo.svelte';
 	import Companion from '../lib/components/Companion.svelte';
+	import Icon from '../lib/components/Icon.svelte';
 	import Settings from '../lib/components/Settings.svelte';
 	import { link } from '../lib/nav';
 	import { PACKS, packPrompts, type PackDef } from '../lib/data/packs';
 	import { syncPlay } from '../lib/sync';
+	import { aiCheck } from '../lib/supabase';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 
 	const K = 6; // px of altitude per point
@@ -139,7 +141,9 @@
 		inputEl?.focus();
 	}
 
-	function submit(force = false) {
+	let checking = $state(false);
+
+	async function submit(force = false) {
 		if (phase !== 'ask' || !prompt) return;
 		if (!force && answer.trim() && isBanned(prompt, answer)) {
 			err = t(lang, 'banned', { w: answer.trim() });
@@ -150,6 +154,22 @@
 			const sug = suggest(prompt, answer);
 			if (sug && !saved.settings.corrections) {
 				answer = sug;
+			} else if (!sug) {
+				// Not in the lists: ask the AI check (it remembers every verdict)
+				const asked = answer.trim();
+				const p = prompt;
+				checking = true;
+				const v = await aiCheck(p.text, asked, lang);
+				checking = false;
+				if (phase !== 'ask' || prompt !== p) return;
+				if (v.ok) {
+					p.answers.push({ w: v.canonical || asked, p: 0.01, alt: [asked] });
+					return submit();
+				}
+				err = t(lang, 'unknownWord', { w: asked });
+				if (saved.settings.clearRejected) answer = '';
+				else inputEl?.select();
+				return;
 			} else {
 				hint = sug;
 				err = hint ? '' : t(lang, 'unknownWord', { w: answer.trim() });
@@ -365,7 +385,9 @@
 	<!-- Top: big score like a casual game -->
 	{#if phase === 'ask' || phase === 'fly'}
 		<header class="top">
-			<button class="round" onclick={() => (sheet = 'menu')} aria-label={t(lang, 'menu')}>☰</button>
+			<button class="round" onclick={() => (sheet = 'menu')} aria-label={t(lang, 'menu')}>
+				<Icon name="menu" />
+			</button>
 			<div class="score">
 				<b>{fmt(phase === 'fly' ? shownKm : total * 1000)}</b>
 				<small>km</small>
@@ -380,7 +402,6 @@
 			<div class="qhead">
 				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, 'soloKind', { n: i + 1 })}</span>
 				<span class="secs" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
-					<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><circle class="run" cx="20" cy="20" r="17" style="stroke-dashoffset:{107 - (time / TIME) * 107}" /></svg>
 					<b>{time}</b>
 				</span>
 			</div>
@@ -388,9 +409,8 @@
 			<form class="field" onsubmit={(e) => { e.preventDefault(); submit(); }}>
 				<label for="resp" class="sr">{prompt.text}</label>
 				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={() => { err = ''; hint = null; }} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
-				<button type="submit" class="go">{t(lang, 'launch')}</button>
+				<button type="submit" class="go" disabled={checking}>{checking ? '…' : t(lang, 'launch')}</button>
 			</form>
-			<div class="timer"><i style="width:{(time / TIME) * 100}%" class:low={time <= 5}></i></div>
 			{#if hint}
 				<button class="sugg" onclick={acceptHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>
 			{:else if err}<p class="err" role="alert">{err}</p>{:else}<p class="hint">{t(lang, `hint.${prompt.type}`)}</p>{/if}
@@ -411,16 +431,9 @@
 					<div class="ends"><span>{t(lang, 'everyone')}</span><span>{t(lang, 'onlyYou')}</span></div>
 				</div>
 			{/if}
-			<p class="toplabel">{t(lang, 'topSaid')}</p>
-			<ul class="bars">
-				{#each topRows as row, k (row.w)}
-					<li class:mine={row.mine} style="animation-delay:{0.1 + k * 0.06}s">
-						<span class="w">{row.w}{#if row.mine} <em>· {t(lang, 'you')}</em>{/if}</span>
-						<span class="bar"><i style="width:{row.width}%"></i></span>
-						<span class="p">{pct(row.p)}</span>
-					</li>
-				{/each}
-			</ul>
+			{#if last.valid && last.share != null}
+				<p class="said">{t(lang, 'saidBy', { p: pct(last.share) })}</p>
+			{/if}
 		</section>
 		<div class="bottom"><button class="play" onclick={next}>{i < 6 ? t(lang, 'continue') : t(lang, 'seeResult')}</button></div>
 	{/if}
@@ -428,10 +441,12 @@
 	<!-- Home -->
 	{#if phase === 'home'}
 		<header class="top">
-			<button class="round" onclick={() => (sheet = 'menu')} aria-label={t(lang, 'menu')}>☰</button>
+			<button class="round" onclick={() => (sheet = 'menu')} aria-label={t(lang, 'menu')}>
+				<Icon name="menu" />
+			</button>
 			<div class="row">
-				<span class="chip" title={t(lang, 'streak')}>🔥 {streak}</span>
-				<a class="round" href={link('/amigos/')} aria-label={t(lang, 'nav.friends')}>🏆</a>
+				<a class="chip" href={link('/mi/')} title={t(lang, 'streak')}><Icon name="fire" /> {streak}</a>
+				<a class="round" href={link('/amigos/')} aria-label={t(lang, 'nav.friends')}><Icon name="trophy" /></a>
 				<button class="round" onclick={() => (sheet = 'lang')} aria-label={t(lang, 'language')}>{lang.toUpperCase()}</button>
 			</div>
 		</header>
@@ -530,7 +545,7 @@
 					{/each}
 				{:else if sheet === 'board'}
 					<p>{t(lang, 'board.soon')}</p>
-					<span class="chip">🔥 {t(lang, 'streak')}: {streak}</span>
+					<span class="chip"><Icon name="fire" /> {t(lang, 'streak')}: {streak}</span>
 				{:else if sheet === 'settings'}
 					<Settings {lang} />
 					<button class="item" onclick={() => { saved = load(); sheet = null; }}>{t(lang, 'close')}</button>
@@ -806,21 +821,6 @@
 		transition: transform 0.15s;
 	}
 	.go:active { transform: scale(0.94); }
-	.timer {
-		width: 100%;
-		height: 4px;
-		margin-top: 14px;
-		border-radius: 999px;
-		background: #f0e2da;
-		overflow: hidden;
-	}
-	.timer i {
-		display: block;
-		height: 100%;
-		background: var(--ink);
-		transition: width 1s linear, background 0.3s;
-	}
-	.timer i.low { background: var(--rose); }
 	.hint,
 	.err {
 		margin: 10px 0 0;
@@ -881,7 +881,7 @@
 		font-size: clamp(17px, 4.2vw, 21px);
 		color: var(--ink);
 	}
-	.links { display: flex; gap: 14px; white-space: nowrap; }
+	.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; max-width: 340px; white-space: nowrap; }
 	.links button {
 		border: 0;
 		background: none;
@@ -977,12 +977,8 @@
 	/* question header: kind + seconds left */
 	.qhead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 	.qhead .kind { text-align: left; }
-	.secs { position: relative; width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; }
-	.secs svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-	.secs circle { fill: none; stroke: #f0e2da; stroke-width: 4; }
-	.secs circle.run { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 107; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
-	.secs b { font-size: 22px; font-weight: 400; }
-	.secs.low circle.run { stroke: var(--rose); }
+	.secs { position: relative; min-width: 40px; flex-shrink: 0; display: grid; place-items: center; }
+	.secs b { font-size: 30px; font-weight: 400; line-height: 1; }
 	.secs.low b { color: var(--rose); animation: pulse 1s ease-in-out infinite; }
 	.ask h2 { margin-top: 4px; }
 	.sugg {
@@ -1018,16 +1014,7 @@
 	.mark.ecl { background: #f4b6c2; }
 	.mark span { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-style: normal; }
 	.ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; letter-spacing: 0.06em; color: var(--soft); }
-	.toplabel { margin: 14px 0 6px; font-size: 12px; letter-spacing: 0.08em; color: var(--soft); }
-	.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-	.bars li { display: grid; grid-template-columns: minmax(70px, 34%) 1fr 54px; align-items: center; gap: 8px; font-size: 16px; animation: rise 0.35s ease-out both; }
-	.bars .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.bars em { font-style: normal; color: #c4637a; }
-	.bars .bar { height: 12px; border-radius: 999px; background: #f3e6dd; overflow: hidden; }
-	.bars .bar i { display: block; height: 100%; border-radius: 999px; background: #d9c8d6; transform-origin: left; animation: grow 0.7s ease-out both; }
-	.bars .p { text-align: right; font-size: 14px; color: var(--soft); }
-	.bars li.mine .bar i { background: var(--ink); }
-	.bars li.mine .w, .bars li.mine .p { color: var(--ink); }
+	.said { margin: 12px 0 0; font-size: 16px; color: var(--soft); text-align: center; }
 	/* end page */
 	.endpage { position: absolute; inset: 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
 	.endinner { width: min(100% - 32px, 440px); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 0 48px; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -1064,7 +1051,8 @@
 	@keyframes grow { from { transform: scaleX(0); } }
 	@keyframes slide { from { left: 50%; opacity: 0; } }
 	.buddy { position: absolute; left: calc(50% - 118px); top: 34px; animation: bob 2.8s ease-in-out infinite; }
-	a.round { display: grid; place-items: center; text-decoration: none; }
+	a.round, button.round { display: grid; place-items: center; text-decoration: none; }
+	a.chip { color: var(--ink); text-decoration: none; }
 	a.item { display: flex; align-items: center; text-decoration: none; }
 	.links a { color: var(--ink); text-decoration: none; font-size: 12px; letter-spacing: 0.05em; opacity: 0.75; }
 	.foot a { color: inherit; }

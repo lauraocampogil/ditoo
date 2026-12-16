@@ -24,3 +24,26 @@ export function signInWithGoogle() {
 export function signOut() {
 	return supabase.auth.signOut();
 }
+
+// Legacy anon key (a JWT): edge functions check it before running.
+const ANON_JWT =
+	'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmemdvcm14eWdvbnRvY3dodWd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MTk2MDcsImV4cCI6MjExMjk5NTYwN30.qwnv7vowarkjY4vF21cwYuUV3T_HeiSDOf_UdiAZlZA';
+
+/** Ask the server (AI + cache) whether an answer missing from the lists is correct. ok=null: could not check. */
+export async function aiCheck(prompt: string, word: string, lang: string): Promise<{ ok: boolean | null; canonical?: string }> {
+	try {
+		const ctrl = new AbortController();
+		const timer = setTimeout(() => ctrl.abort(), 5000);
+		const res = await fetch(`${SUPABASE_URL}/functions/v1/check-answer`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ANON_JWT}`, apikey: ANON_JWT },
+			body: JSON.stringify({ prompt, word, lang }),
+			signal: ctrl.signal
+		});
+		clearTimeout(timer);
+		if (!res.ok) return { ok: null };
+		return await res.json();
+	} catch {
+		return { ok: null };
+	}
+}
