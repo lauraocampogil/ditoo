@@ -2,6 +2,7 @@
 import type { Answer, Lang, PlanetType, Prompt } from '../game/types';
 import { DAYS_A } from './days-a';
 import { DAYS_B } from './days-b';
+import { DAYS_C } from './days-c';
 
 export interface PromptDef {
 	/** Original mode, used by group games (solo play always rewards rarity). */
@@ -13,7 +14,7 @@ export interface PromptDef {
 }
 export type DayDef = PromptDef[];
 
-export const DAYS: DayDef[] = [...DAYS_A, ...DAYS_B];
+export const DAYS: DayDef[] = [...DAYS_A, ...DAYS_B, ...DAYS_C];
 
 const L: Lang[] = ['es', 'fr', 'en'];
 
