@@ -30,7 +30,7 @@
 		<h1>{title}</h1>
 		{#if sub}<p class="sub">{sub}</p>{/if}
 		{@render children()}
-		<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a></p>
+		<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a> · Unix Creative Studio</p>
 	</main>
 	<svg class="hills" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
 		<g filter="url(#dt-rough2)" stroke="#3f3347" stroke-width="2.5" stroke-linejoin="round">

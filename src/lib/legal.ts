@@ -102,8 +102,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
 	}
 };
 
-export const NOTICE: Record<Lang, { text: string; more: string; ok: string; privacy: string; terms: string }> = {
-	es: { text: 'Ditoo guarda tu partida en este dispositivo. Sin cookies de publicidad ni de seguimiento.', more: 'Privacidad', ok: 'Vale', privacy: 'Privacidad', terms: 'Condiciones' },
-	fr: { text: 'Ditoo garde ta partie sur cet appareil. Pas de cookies publicitaires ni de suivi.', more: 'Confidentialité', ok: 'OK', privacy: 'Confidentialité', terms: 'Conditions' },
-	en: { text: 'Ditoo keeps your game on this device. No ad or tracking cookies.', more: 'Privacy', ok: 'OK', privacy: 'Privacy', terms: 'Terms' }
+export const NOTICE: Record<Lang, { text: string; more: string; ok: string; privacy: string; terms: string; by: string }> = {
+	es: { text: 'Ditoo guarda tu partida en este dispositivo. Sin cookies de publicidad ni de seguimiento.', more: 'Privacidad', ok: 'Vale', privacy: 'Privacidad', terms: 'Condiciones', by: 'Ditoo es una creación de Unix Creative Studio.' },
+	fr: { text: 'Ditoo garde ta partie sur cet appareil. Pas de cookies publicitaires ni de suivi.', more: 'Confidentialité', ok: 'OK', privacy: 'Confidentialité', terms: 'Conditions', by: 'Ditoo est une création d’Unix Creative Studio.' },
+	en: { text: 'Ditoo keeps your game on this device. No ad or tracking cookies.', more: 'Privacy', ok: 'OK', privacy: 'Privacy', terms: 'Terms', by: 'Ditoo is made by Unix Creative Studio.' }
 };

@@ -5,6 +5,7 @@
 	import { getDaily, dayNumber, msToNext } from '../lib/game/daily';
 	import { NOTICE } from '../lib/legal';
 	import { cachedPlus, checkPlus } from '../lib/plus';
+	import EndExtras from '../lib/components/EndExtras.svelte';
 	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
@@ -58,6 +59,7 @@
 	let pack = $state<PackDef | null>(null);
 	// ?dia=N plays another day of the bank (for testing before launch)
 	let testDay = $state<number | null>(null);
+	let plus = $state(false);
 	let revealed = $state(false);
 	let shownKm = $state(0);
 	let crossed = $state<number[]>([]);
@@ -93,6 +95,8 @@
 
 	onMount(() => {
 		saved = load();
+		plus = cachedPlus();
+		checkPlus().then((v) => (plus = v));
 		const q = new URLSearchParams(location.search);
 		const wantPack = PACKS.find((p) => p.id === q.get('tema')) ?? null;
 		const dia = Number(q.get('dia'));
@@ -309,13 +313,27 @@
 		moveCam(0, 1.4);
 	}
 
+	function shareText(): string {
+		if (!daily) return '';
+		const rankTxt = t(lang, `rank.${rank}`);
+		const km = fmt(total * 1000);
+		const head = pack ? `Ditoo · ${pack.name[lang]} · ${km} km · ${rankTxt}` : t(lang, 'shareLine', { n: daily.number, km, rank: rankTxt });
+		return `${head}\n${t(lang, 'shareInvite')}${saved.settings.shareLink ? ' · ditoo.io' : ''}`;
+	}
+
+	let copiedText = $state(false);
+	async function copyText() {
+		await navigator.clipboard?.writeText(shareText()).catch(() => {});
+		copiedText = true;
+		setTimeout(() => (copiedText = false), 2000);
+	}
+
 	async function share() {
 		if (!daily) return;
 		const rankTxt = t(lang, `rank.${rank}`);
 		const km = fmt(total * 1000);
 		const link = saved.settings.shareLink;
-		const head = pack ? `Ditoo · ${pack.name[lang]} · ${km} km · ${rankTxt}` : t(lang, 'shareLine', { n: daily.number, km, rank: rankTxt });
-		const text = `${head}\n${t(lang, 'shareInvite')}${link ? ' · ditoo.io' : ''}`;
+		const text = shareText();
 		try {
 			const blob = await shareImage({ day: daily.number, label: pack ? pack.name[lang] : `#${daily.number}`, km, rank: rankTxt, better: t(lang, 'better', { p: better }), invite: t(lang, 'shareInvite'), link, results });
 			const file = blob ? new File([blob], `ditoo-${daily.number}.png`, { type: 'image/png' }) : null;
@@ -397,7 +415,7 @@
 			{#if saved.companion && saved.companion !== 'globo'}
 				<div class="buddy"><Companion id={saved.companion} size={46} /></div>
 			{/if}
-			<div class="balloon" style="width:{Math.min(230, Math.max(104, word.length * 12 + 56))}px">
+			<div class="balloon" class:deflate={phase === 'ask' && time <= 5} style="width:{Math.min(230, Math.max(104, word.length * 12 + 56))}px; --air:{phase === 'ask' && time <= 5 ? 0.72 + time * 0.056 : 1}">
 				<svg viewBox="0 0 120 190" preserveAspectRatio="none" aria-hidden="true">
 					<g filter="url(#dt-rough)" stroke="#3f3347" stroke-linecap="round" stroke-linejoin="round">
 						<path d="M60 8 C 98 8 114 38 110 70 C 106 104 80 124 66 132 L 54 132 C 40 124 14 104 10 70 C 6 38 22 8 60 8 Z" fill={phase !== 'home' && prompt?.type === 'eclipse' ? '#f4b6c2' : '#f6c9a8'} stroke-width="3" vector-effect="non-scaling-stroke" />
@@ -411,6 +429,8 @@
 			</div>
 		</div>
 	{/if}
+
+	{#if phase === 'ask' && time <= 5}<div class="danger" aria-hidden="true"></div>{/if}
 
 	<!-- Top: big score like a casual game -->
 	{#if phase === 'ask' || phase === 'fly'}
@@ -432,6 +452,7 @@
 			<div class="qhead">
 				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, 'soloKind', { n: i + 1 })}</span>
 				<span class="secs" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
+					<span class="tline" aria-hidden="true"><i style="width:{(time / TIME) * 100}%"></i></span>
 					<b>{time}</b>
 				</span>
 			</div>
@@ -450,20 +471,10 @@
 	<!-- What happened -->
 	{#if phase === 'fly' && revealed && last}
 		<section class="center reveal" aria-live="polite">
-			<div class="rhead">
-				<h3>{tierName(last.tier)}</h3>
-				<b class="plus">+{last.pts}</b>
-			</div>
+			<h3>{tierName(last.tier)}</h3>
+			{#if last.answer}<p class="said-word">“{last.answer}”</p>{/if}
+			<p class="gain">{t(lang, 'km', { pts: last.pts, km: fmt(last.pts * 1000) })}</p>
 			<p class="quip">{last.valid ? t(lang, `q.${last.type}.${last.tier}`) : last.answer ? t(lang, 'unknownWord', { w: last.answer }) : t(lang, 'noAnswer')}</p>
-			{#if last.valid && last.share != null}
-				<div class="spectrum">
-					<div class="track"><i class="mark" class:ecl={last.type === 'eclipse'} style="left:{specPos(last.share)}%"><span>{last.answer}</span></i></div>
-					<div class="ends"><span>{t(lang, 'everyone')}</span><span>{t(lang, 'onlyYou')}</span></div>
-				</div>
-			{/if}
-			{#if last.valid && last.share != null}
-				<p class="said">{t(lang, 'saidBy', { p: pct(last.share) })}</p>
-			{/if}
 		</section>
 		<div class="bottom"><button class="play" onclick={next}>{i < 6 ? t(lang, 'continue') : t(lang, 'seeResult')}</button></div>
 	{/if}
@@ -546,7 +557,9 @@
 					{/each}
 				</ul>
 
-				<button class="play" onclick={share}>{copied ? t(lang, 'saved') : t(lang, 'share')}</button>
+				{#if daily}
+					<EndExtras {lang} {daily} {results} {saved} {plus} {countdown} copied={copiedText} onshare={share} oncopy={copyText} />
+				{/if}
 				<button class="textbtn" onclick={home}>{t(lang, 'home')}</button>
 			</div>
 		</section>
@@ -1006,10 +1019,21 @@
 		from { transform: translateY(0) scale(1); opacity: 0.9; }
 		to { transform: translateY(50px) scale(1.8); opacity: 0; }
 	}
+	/* last seconds: red glow on the sides and the balloon losing air */
+	.danger { position: fixed; inset: 0; z-index: 3; pointer-events: none; box-shadow: inset 0 0 0 0 rgba(232, 80, 96, 0); animation: alarm 1s ease-in-out infinite; }
+	@keyframes alarm { 0%, 100% { box-shadow: inset 0 0 40px 6px rgba(232, 80, 96, 0.25); } 50% { box-shadow: inset 0 0 120px 34px rgba(232, 80, 96, 0.55); } }
+	.balloon { transform: scale(var(--air, 1)); transform-origin: 50% 85%; transition: transform 0.9s ease-in, width 0.25s; }
+	.balloon.deflate svg { animation: wobble 0.35s ease-in-out infinite; transform-origin: 50% 70%; }
+	@keyframes wobble { 0%, 100% { transform: rotate(-2.5deg) scaleX(0.97); } 50% { transform: rotate(2.5deg) scaleY(0.96); } }
+	@media (prefers-reduced-motion: reduce) { .danger, .balloon.deflate svg { animation: none; } .danger { box-shadow: inset 0 0 60px 14px rgba(232, 80, 96, 0.35); } }
 	/* question header: kind + seconds left */
 	.qhead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 	.qhead .kind { text-align: left; }
-	.secs { position: relative; min-width: 40px; flex-shrink: 0; display: grid; place-items: center; }
+	.secs { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+	.tline { width: 74px; height: 8px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.6); }
+	.tline i { display: block; height: 100%; background: #f6c9a8; transition: width 1s linear; }
+	.secs.low .tline i { background: var(--rose); }
+	.secs b { min-width: 30px; text-align: right; }
 	.secs b { font-size: 30px; font-weight: 400; line-height: 1; }
 	.secs.low b { color: var(--rose); animation: pulse 1s ease-in-out infinite; }
 	.ask h2 { margin-top: 4px; }
@@ -1032,21 +1056,14 @@
 		background: rgba(255, 250, 246, 0.96);
 		box-shadow: 0 12px 30px rgba(20, 21, 47, 0.18);
 		color: var(--ink);
-		align-items: stretch;
-		text-align: left;
+		align-items: center;
+		text-align: center;
 		animation: in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 	}
-	.rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-	.center.reveal h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: clamp(26px, 7.5vw, 40px); font-weight: 400; letter-spacing: 0.04em; line-height: 1; color: var(--ink); animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
-	.plus { font-size: 24px; font-weight: 400; color: #c9953a; }
-	.center.reveal .quip { margin: 6px 0 0; font-size: 18px; color: var(--soft); opacity: 1; animation: none; }
-	.spectrum { margin: 30px 4px 2px; }
-	.track { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #f6c9a8, #f4b6c2 50%, #b8a6e3); border: 1.5px solid var(--ink); }
-	.mark { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #f6c9a8; border: 2.5px solid var(--ink); animation: slide 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-	.mark.ecl { background: #f4b6c2; }
-	.mark span { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-style: normal; }
-	.ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; letter-spacing: 0.06em; color: var(--soft); }
-	.said { margin: 12px 0 0; font-size: 16px; color: var(--soft); text-align: center; }
+	.center.reveal h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: clamp(30px, 9vw, 46px); font-weight: 400; letter-spacing: 0.12em; line-height: 1; color: var(--ink); animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+	.center.reveal .quip { margin: 10px 0 0; font-size: 17px; letter-spacing: 0.04em; color: var(--soft); opacity: 1; animation: none; }
+	.said-word { margin: 10px 0 0; font-size: 26px; overflow-wrap: anywhere; }
+	.gain { margin: 8px 0 0; font-size: 21px; letter-spacing: 0.04em; color: #c9953a; animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s both; }
 	/* end page */
 	.endpage { position: absolute; inset: 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
 	.endinner { width: min(100% - 32px, 440px); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 0 48px; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -1078,7 +1095,6 @@
 	.legend .rng { font-size: 13px; opacity: 0.7; }
 	.legend b { font-weight: 400; letter-spacing: 0.05em; }
 	.legend .d { font-size: 14px; opacity: 0.8; }
-	.endpage .play { background: #f7efd8; color: var(--ink); }
 	@keyframes pulse { 50% { transform: scale(1.15); } }
 	@keyframes grow { from { transform: scaleX(0); } }
 	@keyframes slide { from { left: 50%; opacity: 0; } }
