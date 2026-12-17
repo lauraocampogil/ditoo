@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import '@fontsource/patrick-hand/latin-400.css';
+	import '@fontsource/patrick-hand/latin-ext-400.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { load } from '../lib/game/storage';
 	import Notice from '../lib/components/Notice.svelte';

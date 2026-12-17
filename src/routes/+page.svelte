@@ -325,6 +325,8 @@
 	const onNight = (y: number) => y > 1300;
 </script>
 
+<svelte:head><title>Ditoo · {t(lang, 'tagline').replace(/\.$/, '')}</title></svelte:head>
+
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (sheet = null)} />
 
 <main class="game">
