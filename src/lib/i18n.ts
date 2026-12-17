@@ -4,7 +4,7 @@ import { MORE } from './i18n-more';
 type Dict = Record<string, string>;
 
 const es: Dict = {
-	unknownWord: 'Ditoo no conoce «{w}». Prueba otra palabra.',
+	unknownWord: 'No vale. ¡Sigue!',
 	didYouMean: '¿Querías decir',
 	topSaid: 'LO QUE MÁS DIJO LA GENTE',
 	everyone: 'TODO EL MUNDO',
@@ -100,7 +100,7 @@ const es: Dict = {
 };
 
 const fr: Dict = {
-	unknownWord: 'Ditoo ne connaît pas « {w} ». Essaie un autre mot.',
+	unknownWord: 'Raté. Continue !',
 	didYouMean: 'Tu voulais dire',
 	topSaid: 'CE QUE LES GENS ONT LE PLUS DIT',
 	everyone: 'TOUT LE MONDE',
@@ -196,7 +196,7 @@ const fr: Dict = {
 };
 
 const en: Dict = {
-	unknownWord: 'Ditoo doesn’t know "{w}". Try another word.',
+	unknownWord: 'Nope. Keep going!',
 	didYouMean: 'Did you mean',
 	topSaid: 'WHAT PEOPLE SAID MOST',
 	everyone: 'EVERYONE',
