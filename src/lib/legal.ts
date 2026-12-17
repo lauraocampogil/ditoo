@@ -3,7 +3,7 @@ import type { Lang } from './game/types';
 export type Section = { h: string; p: string[] };
 export type LegalDoc = { title: string; eyebrow: string; updated: string; sections: Section[] };
 
-const CONTACT = 'unixcreativestudio@gmail.com';
+const CONTACT = 'ditoostudio@gmail.com';
 const UPDATED = { es: 'Última actualización: 17 de diciembre de 2026', fr: 'Dernière mise à jour : 17 décembre 2026', en: 'Last updated: 17 December 2026' };
 
 export const PRIVACY: Record<Lang, LegalDoc> = {

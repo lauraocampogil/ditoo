@@ -49,7 +49,7 @@ export function payUrl(userId: string, email?: string | null): string {
 }
 
 /** Ditoo's owner accounts: can play and review any day, also future ones. */
-const OWNERS = ['unixcreativestudio@gmail.com', 'lolasocampo@gmail.com'];
+const OWNERS = ['unixcreativestudio@gmail.com', 'lolasocampo@gmail.com', 'ditoostudio@gmail.com'];
 export async function isOwner(): Promise<boolean> {
 	try {
 		const s = await getSession();

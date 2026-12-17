@@ -165,7 +165,7 @@
 <p class="logline">{t(lang, 'end.next')} <b class="cd">{countdown}</b></p>
 
 <p class="foot">
-	{t(lang, 'end.bug')} <a href="mailto:unixcreativestudio@gmail.com?subject=Ditoo">{t(lang, 'end.contact')}</a> ·
+	{t(lang, 'end.bug')} <a href="mailto:ditoostudio@gmail.com?subject=Ditoo">{t(lang, 'end.contact')}</a> ·
 	<a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a>
 </p>
 
