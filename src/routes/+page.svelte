@@ -15,7 +15,7 @@
 	import Settings from '../lib/components/Settings.svelte';
 	import { link } from '../lib/nav';
 	import { PACKS, packPrompts, type PackDef } from '../lib/data/packs';
-	import { syncPlay } from '../lib/sync';
+	import { syncPlay, loadLive } from '../lib/sync';
 	import { aiCheck } from '../lib/supabase';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 
@@ -86,6 +86,7 @@
 	function setLang(l: Lang) {
 		lang = l;
 		daily = pack ? { number: 0, lang: l, prompts: packPrompts(pack, l) } : getDaily(l, testDay ?? undefined);
+		loadLive(daily.prompts);
 		saved = { ...saved, lang: l };
 		save(saved);
 		document.documentElement.lang = l;
@@ -468,7 +469,7 @@
 			</form>
 			{#if hint}
 				<button class="sugg" onclick={acceptHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>
-			{:else if err}<p class="err" role="alert">{err}</p>{:else}<p class="hint">{t(lang, `hint.${prompt.type}`)}</p>{/if}
+			{:else if err}<p class="err" role="alert">{err}</p>{/if}
 		</section>
 	{/if}
 
@@ -870,7 +871,6 @@
 		transition: transform 0.15s;
 	}
 	.go:active { transform: scale(0.94); }
-	.hint,
 	.err {
 		margin: 10px 0 0;
 		font-size: 13px;

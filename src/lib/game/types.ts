@@ -15,6 +15,8 @@ export interface Prompt {
 	/** Words that may never be used as an answer (the category itself). */
 	ban?: string[];
 	answers: Answer[];
+	/** Real answers from players so far, once there are enough of them. */
+	live?: { total: number; n: Record<string, number> };
 }
 
 export interface Daily {

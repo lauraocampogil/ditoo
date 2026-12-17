@@ -86,6 +86,20 @@ export function tierOf(pts: number): Tier {
 	return 'tierra';
 }
 
+/** Players needed on a prompt before real counts start to shape rarity. */
+export const LIVE_MIN = 30;
+/** How many "virtual players" the estimate is worth when blended with real counts. */
+const LIVE_WEIGHT = 40;
+
+/** Share (in %) of players who gave this answer: our estimate, corrected by real players when we have enough. */
+export function liveShare(prompt: Prompt, word: string, estimate: number): number {
+	const live = prompt.live;
+	if (!live || live.total < LIVE_MIN) return estimate;
+	const seen = live.n[word.toLowerCase()] ?? 0;
+	const blended = ((seen + (LIVE_WEIGHT * estimate) / 100) / (live.total + LIVE_WEIGHT)) * 100;
+	return Math.max(0.01, blended);
+}
+
 export function score(prompt: Prompt, input: string): Result {
 	const answer = input.trim();
 	const base = { promptId: prompt.id, type: prompt.type, answer };
@@ -95,7 +109,7 @@ export function score(prompt: Prompt, input: string): Result {
 	const hit = findAnswer(prompt, answer);
 	// An answer Ditoo does not know earns nothing (it goes to review instead of giving free points)
 	if (!hit) return { ...base, hit: null, share: null, pts: 0, tier: 'tierra', valid: false };
-	const share = hit.p;
+	const share = liveShare(prompt, hit.w, hit.p);
 	let pts: number;
 	if (prompt.type === 'eco') {
 		const top = Math.max(...prompt.answers.map((x) => x.p));

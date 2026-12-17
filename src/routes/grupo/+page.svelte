@@ -12,6 +12,7 @@
 	let lang = $state<Lang>('es');
 	let name = $state('');
 	let code = $state('');
+	let invited = $state(false);
 	let room = $state<Room | null>(null);
 	let local = false;
 	let word = $state('');
@@ -36,6 +37,7 @@
 		name = localStorage.getItem(NAME) ?? '';
 		const q = new URLSearchParams(location.search);
 		code = (q.get('sala') ?? '').toUpperCase();
+		invited = code.length === 4;
 		local = q.has('local');
 		const id = setInterval(() => (now = Date.now()), 250);
 		return () => {
@@ -112,13 +114,17 @@
 		<section class="card">
 			<label class="lbl" for="nm">{t(lang, 'g.name')}</label>
 			<input id="nm" class="text" bind:value={name} maxlength="16" placeholder={t(lang, 'g.namePh')} />
-			<div class="two">
-				<button class="btn" onclick={() => enter(true)} disabled={!name.trim()}>{t(lang, 'g.create')}</button>
+			{#if invited}
+				<p class="invite">{t(lang, 'g.invited', { code })}</p>
+				<button class="btn" onclick={() => enter(false)} disabled={!name.trim()}>{t(lang, 'g.join')}</button>
+			{:else}
+				<button class="btn wide" onclick={() => enter(true)} disabled={!name.trim()}>{t(lang, 'g.create')}</button>
+				<p class="or">{t(lang, 'g.orCode')}</p>
 				<form class="join" onsubmit={(e) => { e.preventDefault(); enter(false); }}>
 					<input class="text code" bind:value={code} maxlength="4" placeholder={t(lang, 'g.codePh')} autocapitalize="characters" />
 					<button class="btn soft" type="submit" disabled={!name.trim() || code.trim().length !== 4}>{t(lang, 'g.join')}</button>
 				</form>
-			</div>
+			{/if}
 		</section>
 	{:else if room.full}
 		<section class="card"><h2>{t(lang, 'g.full')}</h2></section>
@@ -229,8 +235,12 @@
 
 <style>
 	.lbl { display: block; margin-bottom: 6px; font-size: 16px; color: #8a6f8f; }
-	.two { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
-	.join { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+	.join { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
+	.join .text, .join .btn { height: 54px; margin: 0; box-sizing: border-box; }
+	.join .btn { padding-top: 0; padding-bottom: 0; }
+	.wide { width: 100%; margin-top: 16px; }
+	.or { margin: 18px 0 0; font-size: 15px; color: #6e5d74; }
+	.invite { margin: 14px 0; font-size: 19px; }
 	.code { width: 110px !important; text-align: center; letter-spacing: 0.2em; text-transform: uppercase; }
 	.roomhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px !important; }
 	.tiny { margin: 0 !important; font-size: 14px !important; letter-spacing: 0.1em; color: #8a6f8f !important; }
