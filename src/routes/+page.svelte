@@ -4,7 +4,7 @@
 	import { t, detectLang, LANGS } from '../lib/i18n';
 	import { getDaily, dayNumber, msToNext } from '../lib/game/daily';
 	import { NOTICE } from '../lib/legal';
-	import { cachedPlus, checkPlus } from '../lib/plus';
+	import { cachedPlus, checkPlus, isOwner } from '../lib/plus';
 	import EndExtras from '../lib/components/EndExtras.svelte';
 	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
@@ -100,16 +100,18 @@
 		const q = new URLSearchParams(location.search);
 		const wantPack = PACKS.find((p) => p.id === q.get('tema')) ?? null;
 		const dia = Number(q.get('dia'));
-		const wantDay = dia >= 1 && dia < dayNumber() ? dia : null;
+		const wantDay = dia >= 1 && dia <= 366 && dia !== dayNumber() ? dia : null;
 		// Themes and past days are part of Ditoo+
 		if (wantPack || wantDay) {
 			const open = () => {
 				pack = wantPack;
 				testDay = wantPack ? null : wantDay;
 			};
-			const fast = cachedPlus();
+			const fast = cachedPlus() && !(wantDay && wantDay > dayNumber());
 			if (fast) open();
-			checkPlus().then((ok) => {
+			Promise.all([checkPlus(), isOwner()]).then(([paid, owner]) => {
+				// future days only for the owner; past days and themes with Ditoo+
+				const ok = owner || (paid && !(wantDay && wantDay > dayNumber()));
 				if (!ok) location.replace(link('/plus/'));
 				else if (!fast) {
 					open();
@@ -294,8 +296,10 @@
 				const first = !saved.days[`${lang}-${daily.number}`];
 				if (testDay) {
 					// A past day from the archive: kept in the history, the streak is not touched
-					if (first) saved = { ...saved, days: { ...saved.days, [`${lang}-${daily.number}`]: results } };
-					if (first) syncPlay('archive', lang, daily.number, results);
+					// a future day (owner preview) is never saved, so the real day stays fresh
+					const past = daily.number < dayNumber();
+					if (first && past) saved = { ...saved, days: { ...saved.days, [`${lang}-${daily.number}`]: results } };
+					if (first && past) syncPlay('archive', lang, daily.number, results);
 				} else {
 					saved = finishDay(saved, lang, daily.number, results);
 					if (first) syncPlay('daily', lang, daily.number, results);

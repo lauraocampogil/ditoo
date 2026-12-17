@@ -47,3 +47,14 @@ export function payUrl(userId: string, email?: string | null): string {
 	if (email) u.searchParams.set('prefilled_email', email);
 	return u.toString();
 }
+
+/** Ditoo's owner accounts: can play and review any day, also future ones. */
+const OWNERS = ['unixcreativestudio@gmail.com', 'lolasocampo@gmail.com'];
+export async function isOwner(): Promise<boolean> {
+	try {
+		const s = await getSession();
+		return !!s?.user.email && OWNERS.includes(s.user.email.toLowerCase());
+	} catch {
+		return false;
+	}
+}
