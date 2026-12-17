@@ -2,6 +2,7 @@
 	import { t } from '../i18n';
 	import { load, save, type Settings } from '../game/storage';
 	import type { Lang } from '../game/types';
+	import { refreshSound } from '../sound';
 
 	let { lang }: { lang: Lang } = $props();
 	let settings = $state<Settings>(load().settings);
@@ -19,6 +20,7 @@
 		const s = load();
 		save({ ...s, settings });
 		if (k === 'light') document.documentElement.classList.toggle('light', settings.light);
+		if (k === 'sound') refreshSound();
 	}
 </script>
 

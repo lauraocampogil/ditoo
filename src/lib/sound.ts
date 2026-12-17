@@ -4,16 +4,37 @@
 import { load } from './game/storage';
 
 let ctx: AudioContext | null = null;
+let soundSetting: boolean | null = null;
 
-function ac(): AudioContext | null {
-	if (typeof window === 'undefined' || !load().settings.sound) return null;
+/** Sound on/off, read once and kept in memory (the settings screen calls refreshSound). */
+export function refreshSound() {
+	soundSetting = load().settings.sound;
+}
+
+function make(): AudioContext | null {
 	try {
 		ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-		if (ctx.state === 'suspended') ctx.resume();
 		return ctx;
 	} catch {
 		return null;
 	}
+}
+
+/** Creates the audio engine while the page is idle, so the first button press never waits for it. */
+export function warmSound() {
+	if (typeof window === 'undefined') return;
+	const go = () => make();
+	if ('requestIdleCallback' in window) (window as unknown as { requestIdleCallback: (f: () => void) => void }).requestIdleCallback(go);
+	else setTimeout(go, 500);
+}
+
+function ac(): AudioContext | null {
+	if (typeof window === 'undefined') return null;
+	if (soundSetting === null) refreshSound();
+	if (!soundSetting) return null;
+	const a = make();
+	if (a && a.state === 'suspended') a.resume();
+	return a;
 }
 
 type Wave = OscillatorType;
