@@ -2,6 +2,12 @@
 // One answer list serves the three languages: "es/fr/en:percent|alias;alias".
 // When a name is the same in every language it is written once.
 import type { Answer, Lang, Prompt } from '../game/types';
+import { parseMulti } from './days';
+import type { PoolPrompt } from './pool';
+import { T04 } from './themes/t04';
+import { T05 } from './themes/t05';
+import { T07 } from './themes/t07';
+import { T08 } from './themes/t08';
 
 export interface PackDef {
 	id: string;
@@ -9,6 +15,8 @@ export interface PackDef {
 	blurb: Record<Lang, string>;
 	color: string;
 	prompts: { text: Record<Lang, string>; ban?: string[]; a: string }[];
+	/** A big bank of extra prompts: every round picks 7 the player hasn't seen yet. */
+	pool?: { id: string; list: PoolPrompt[] };
 }
 
 const L: Lang[] = ['es', 'fr', 'en'];
@@ -31,21 +39,48 @@ function parsePack(a: string, lang: Lang): Answer[] {
 		.sort((x, y) => y.p - x.p);
 }
 
-export function packPrompts(pack: PackDef, lang: Lang): Prompt[] {
-	return pack.prompts.map((pr, k) => ({
+/** Every prompt a pack can ask (its own + its bank), with ids that never change. */
+export function packAllPrompts(pack: PackDef, lang: Lang): (Prompt & { d: number })[] {
+	const own = pack.prompts.map((pr, k) => ({
 		id: `pack-${pack.id}-${k + 1}`,
-		type: 'eclipse',
+		type: 'eclipse' as const,
 		text: pr.text[lang],
 		ban: pr.ban,
-		answers: parsePack(pr.a, lang)
+		answers: parsePack(pr.a, lang),
+		d: 2
 	}));
+	const bank = (pack.pool?.list ?? []).map((pr, k) => ({
+		id: `${pack.pool!.id}-${k + 1}`,
+		type: 'eclipse' as const,
+		text: pr.text[lang],
+		ban: pr.ban,
+		answers: parseMulti(pr.a, lang),
+		d: pr.d
+	}));
+	return [...own, ...bank];
+}
+
+/** A fixed but well-mixed order for a pack's prompts. */
+function mix(id: string): number {
+	let h = 2166136261;
+	for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+	return h >>> 0;
+}
+
+/** The 7 prompts of the next round: ones the player hasn't seen yet, easy → hard. */
+export function packPrompts(pack: PackDef, lang: Lang, seen: Set<string> = new Set()): Prompt[] {
+	const all = packAllPrompts(pack, lang).sort((a, b) => mix(a.id) - mix(b.id));
+	const fresh = all.filter((p) => !seen.has(p.id));
+	const pick = (fresh.length >= 7 ? fresh : [...fresh, ...all.filter((p) => seen.has(p.id))]).slice(0, 7);
+	return pick.sort((a, b) => a.d - b.d).map(({ d: _d, ...p }) => p);
 }
 
 export const PACKS: PackDef[] = [
 	{
 		id: 'cine',
 		name: { es: 'Cine', fr: 'Cinéma', en: 'At the movies' },
-		blurb: { es: 'Pixar, villanos, Star Wars y directores.', fr: 'Pixar, méchants, Star Wars et réalisateurs.', en: 'Pixar, villains, Star Wars and directors.' },
+		blurb: { es: 'Películas, series y dibujos animados.', fr: 'Films, séries et dessins animés.', en: 'Movies, series and cartoons.' },
+		pool: { id: 't05', list: T05 },
 		color: '#f4b6c2',
 		prompts: [
 			{
@@ -74,11 +109,6 @@ export const PACKS: PackDef[] = [
 				a: 'Darth Vader/Dark Vador/Darth Vader:28|vader;vador, Luke Skywalker:14|luke, Yoda:12, Han Solo:8|han, Leia:7|princesa leia, Chewbacca:6|chewie, R2-D2:5|r2d2, C-3PO:4|c3po, Obi-Wan Kenobi:4|obi wan;obi-wan, Anakin:2, Boba Fett:2, Palpatine:1.5|emperador;empereur, Kylo Ren:1.5, Rey:1, Grogu:1|baby yoda, Mando:0.8|mandalorian;din djarin, Jar Jar Binks:0.7|jar jar, Darth Maul/Dark Maul/Darth Maul:0.7|maul, BB-8:0.5|bb8, Padmé:0.5|padme, Lando:0.4, Ahsoka:0.4, Jabba:0.4, Mace Windu:0.3, Qui-Gon Jinn:0.2|qui gon, Conde Dooku/Comte Dooku/Count Dooku:0.2|dooku, General Grievous/Général Grievous/General Grievous:0.2|grievous, Finn:0.2, Poe Dameron:0.1|poe, Wicket:0.05|ewok, Greedo:0.05, Thrawn:0.05, Cassian Andor:0.05|cassian;andor, Jyn Erso:0.05|jyn, K-2SO:0.03, Wedge:0.03, Lando Calrissian:0.1, Ben Solo, Rose Tico, Maz Kanata, Snoke, Hux|general hux, Capitán Phasma/Capitaine Phasma/Captain Phasma|phasma, Saw Gerrera, Orson Krennic|krennic, Tarkin|grand moff tarkin, Bail Organa, Shmi Skywalker, Watto, Sebulba, Nute Gunray, Jango Fett, Zam Wesell, Kit Fisto, Plo Koon, Ki-Adi-Mundi, Aayla Secura, Asajj Ventress|ventress, Savage Opress, Cad Bane, Hondo Ohnaka, Ezra Bridger|ezra, Kanan Jarrus|kanan, Hera Syndulla|hera, Sabine Wren|sabine, Zeb, Chopper, Bo-Katan, Moff Gideon|gideon, Cara Dune, Greef Karga, Fennec Shand, IG-11, Cal Kestis, Starkiller, Revan, Darth Bane, Darth Plagueis, Darth Sidious|sidious, Darth Tyranus|tyranus, Nien Nunb, Admiral Ackbar/Amiral Ackbar/Admiral Ackbar|ackbar, Mon Mothma, Biggs, Porkins, Bossk, Dengar, IG-88, 4-LOM, Zuckuss, Max Rebo, Salacious Crumb, Bib Fortuna, Rancor, Sarlacc, Wampa, Tauntaun, Porg, Ewok, Jawa, Tusken|moradores de las arenas, Stormtrooper|soldado de asalto, Clone Trooper|clon, Rex|capitán rex, Cody|comandante cody, Omega, Hunter, Tech, Wrecker, Crosshair, Echo, Fives, Babu Frik, Zorii Bliss, Kylo, Luthen Rael|luthen, Dedra Meero, Syril Karn, Baze Malbus, Chirrut Îmwe|chirrut, Bodhi Rook, Qi’ra, Beckett, Enfys Nest, L3-37, Vader'
 			},
 			{
-				text: { es: 'Di una película de Disney', fr: 'Dis un film Disney', en: 'Name a Disney movie' },
-				ban: ['disney', 'película', 'film', 'movie'],
-				a: 'El Rey León/Le Roi lion/The Lion King:22, Frozen/La Reine des neiges/Frozen:14, La Sirenita/La Petite Sirène/The Little Mermaid:8, Aladdin:8, La Bella y la Bestia/La Belle et la Bête/Beauty and the Beast:7, Blancanieves/Blanche-Neige/Snow White:6, Cenicienta/Cendrillon/Cinderella:5, Enredados/Raiponce/Tangled:4|rapunzel, Vaiana/Vaiana/Moana:4|moana, Mulán/Mulan/Mulan:3|mulan, Bambi:3, Dumbo:2, Pinocho/Pinocchio/Pinocchio:2, Peter Pan:2, El libro de la selva/Le Livre de la jungle/The Jungle Book:2, Pocahontas:1.5, Hércules/Hercule/Hercules:1.5, Tarzán/Tarzan/Tarzan:1.5, Zootrópolis/Zootopie/Zootopia:1.5|zootopia, Encanto:1.5, Lilo y Stitch/Lilo et Stitch/Lilo & Stitch:1.5|stitch, Big Hero 6/Les Nouveaux Héros/Big Hero 6:1, La Bella Durmiente/La Belle au bois dormant/Sleeping Beauty:1, 101 dálmatas/Les 101 Dalmatiens/101 Dalmatians:1, Robin Hood/Robin des Bois/Robin Hood:0.6, Los Aristogatos/Les Aristochats/The Aristocats:0.6, El jorobado de Notre Dame/Le Bossu de Notre-Dame/The Hunchback of Notre Dame:0.6, Tiana y el sapo/La Princesse et la Grenouille/The Princess and the Frog:0.5|tiana, ¡Rompe Ralph!/Les Mondes de Ralph/Wreck-It Ralph:0.5|ralph, El emperador y sus locuras/Kuzco l’empereur mégalo/The Emperor’s New Groove:0.4|kuzco, Fantasía/Fantasia/Fantasia:0.3, Raya y el último dragón/Raya et le Dernier Dragon/Raya and the Last Dragon:0.3|raya, Bolt:0.3, Wish:0.2, Atlantis:0.2, Hermano oso/Frère des ours/Brother Bear:0.2, Tod y Toby/Rox et Rouky/The Fox and the Hound:0.2, Merlín el encantador/Merlin l’enchanteur/The Sword in the Stone:0.2, El planeta del tesoro/La Planète au trésor/Treasure Planet:0.1, Los rescatadores/Les Aventures de Bernard et Bianca/The Rescuers:0.1, Chicken Little:0.1, Oliver y su pandilla/Oliver et Compagnie/Oliver & Company:0.05, Basil el ratón superdetective/Basil détective privé/The Great Mouse Detective:0.05, Dinosaurio/Dinosaure/Dinosaur:0.05, Strange World/Avalonia/Strange World:0.03, Toy Story, Buscando a Nemo/Le Monde de Nemo/Finding Nemo|nemo, Up/Là-haut/Up, Coco, Los Increíbles/Les Indestructibles/The Incredibles|los increibles, Monstruos S.A./Monstres et Cie/Monsters Inc|monstruos sa;monsters inc, Cars, Ratatouille, Wall-E|walle;wall e, Del revés/Vice-versa/Inside Out|intensamente;inside out, Bichos/1001 pattes/A Bug’s Life|a bugs life, Brave/Rebelle/Brave|indomable, Soul, Luca, Elemental/Élémentaire/Elemental, Red/Alerte rouge/Turning Red, Onward/En avant/Onward, Lightyear/Buzz l’Éclair/Lightyear, El viaje de Arlo/Le Voyage d’Arlo/The Good Dinosaur|arlo, Monstruos University/Monstres Academy/Monsters University, Elio, Toy Story 2, Toy Story 3, Toy Story 4, Cars 2, Cars 3, Buscando a Dory/Le Monde de Dory/Finding Dory|dory|dory, Los Increíbles 2/Les Indestructibles 2/Incredibles 2, Del revés 2/Vice-versa 2/Inside Out 2, Elio, Mary Poppins, Piratas del Caribe/Pirates des Caraïbes/Pirates of the Caribbean|piratas del caribe, Tron, Encantada/Il était une fois/Enchanted, Maléfica/Maléfique/Maleficent, Cruella, Tú a Londres y yo a California/À nous quatre/The Parent Trap, High School Musical, Descendientes/Descendants/Descendants, Chicken Little, Toy Story, Fantasía 2000/Fantasia 2000/Fantasia 2000, Hocus Pocus|el retorno de las brujas, Holes, Cariño, he encogido a los niños/Chérie, j’ai rétréci les gosses/Honey, I Shrunk the Kids, Herbie, Narnia|las crónicas de narnia, Pesadilla antes de Navidad/L’Étrange Noël de monsieur Jack/The Nightmare Before Christmas|nightmare before christmas, Alicia en el país de las maravillas/Alice au pays des merveilles/Alice in Wonderland|alicia, Winnie the Pooh|winnie, Tarzan, Lilo, Frozen 2/La Reine des neiges 2/Frozen II, Moana 2/Vaiana 2/Moana 2, Mufasa, Blancanieves y los siete enanitos/Blanche-Neige et les Sept Nains/Snow White and the Seven Dwarfs, Las aventuras de Ichabod y el señor Sapo/Le Crapaud et le Maître d’école/The Adventures of Ichabod and Mr. Toad, Saludos amigos, Los tres caballeros/Les Trois Caballeros/The Three Caballeros, Melody Time, La dama y el vagabundo/La Belle et le Clochard/Lady and the Tramp|la dama y el vagabundo, Mickey, Pinocho, Encanto'
-			},
-			{
 				text: { es: 'Di un director o directora de cine', fr: 'Dis un réalisateur ou une réalisatrice', en: 'Name a film director' },
 				ban: ['director', 'directora', 'réalisateur', 'réalisatrice'],
 				a: 'Steven Spielberg:20|spielberg, Quentin Tarantino:14|tarantino, Christopher Nolan:12|nolan, Martin Scorsese:7|scorsese, Pedro Almodóvar:7|almodovar;almodóvar, Tim Burton:5|burton, Alfred Hitchcock:4|hitchcock, Stanley Kubrick:4|kubrick, James Cameron:3|cameron, Guillermo del Toro:3|del toro, George Lucas:2|lucas, Francis Ford Coppola:2|coppola, Woody Allen:1.5, Ridley Scott:1.5, Luc Besson:1|besson, Peter Jackson:1, Denis Villeneuve:1|villeneuve, Wes Anderson:1, David Fincher:1|fincher, Clint Eastwood:0.5|eastwood, Hayao Miyazaki:0.6|miyazaki, Greta Gerwig:0.6|gerwig, Alejandro Amenábar:0.8|amenabar;amenábar, J. A. Bayona:0.5|bayona, Luis Buñuel:0.5|buñuel, Jean-Luc Godard:0.4|godard, François Truffaut:0.3|truffaut, Agnès Varda:0.1|varda, Sofia Coppola:0.4, David Lynch:0.4|lynch, Alfonso Cuarón:0.4|cuaron;cuarón, Alejandro González Iñárritu:0.4|iñárritu;inarritu, Bong Joon-ho:0.4, Akira Kurosawa:0.3|kurosawa, Federico Fellini:0.3|fellini, Ingmar Bergman:0.2|bergman, Jacques Audiard:0.1|audiard, Céline Sciamma:0.05|sciamma, Les frères Dardenne/Les frères Dardenne/The Dardenne brothers:0.05|dardenne;hermanos dardenne, Jordan Peele:0.2, Spike Lee:0.2, Kathryn Bigelow:0.1, Ari Aster:0.1, Paul Thomas Anderson:0.1, Andréi Tarkovski/Andreï Tarkovski/Andrei Tarkovsky:0.1|tarkovski;tarkovsky, Isabel Coixet:0.1|coixet, Carlos Saura:0.1|saura, Rodrigo Sorogoyen:0.05|sorogoyen, Chloé Zhao:0.05, Xavier Dolan:0.05|dolan, Jacques Tati:0.05|tati, Sergio Leone:0.2|leone, Steven Soderbergh|soderbergh, Robert Zemeckis|zemeckis, Ron Howard, Michael Bay, Zack Snyder, J. J. Abrams|abrams, Sam Raimi|raimi, Taika Waititi|waititi, Damien Chazelle|chazelle, Darren Aronofsky|aronofsky, Gaspar Noé|noé, Yorgos Lanthimos|lanthimos, Park Chan-wook, Wong Kar-wai, Ang Lee, Zhang Yimou, Hirokazu Kore-eda|kore-eda, Pablo Larraín|larraín, Lucrecia Martel, Juan José Campanella|campanella, Damián Szifron|szifron, Fernando León de Aranoa|león de aranoa, Álex de la Iglesia|alex de la iglesia, Juan Antonio Bayona, Paco Plaza, Carla Simón, Fernando Trueba|trueba, Julio Medem|medem, Luis García Berlanga|berlanga, Víctor Erice|erice, José Luis Garci|garci, Santiago Segura, Javier Fesser|fesser, Daniel Monzón, Oriol Paulo, Mateo Gil, Icíar Bollaín|bollaín, Jaime Rosales, Jean-Pierre Jeunet|jeunet, Michel Gondry|gondry, Claude Lelouch, Jean Renoir|renoir, Éric Rohmer|rohmer, Louis Malle, Jacques Demy, Claire Denis, Julia Ducournau|ducournau, Justine Triet|triet, François Ozon|ozon, Mathieu Kassovitz|kassovitz, Olivier Nakache, Éric Toledano, Chantal Akerman|akerman, Jaco Van Dormael|van dormael, Lukas Dhont|dhont, Felix van Groeningen, Michael Haneke|haneke, Lars von Trier|von trier, Thomas Vinterberg|vinterberg, Paolo Sorrentino|sorrentino, Roberto Benigni|benigni, Pier Paolo Pasolini|pasolini, Vittorio De Sica|de sica, Roberto Rossellini|rossellini, Luchino Visconti|visconti, Michelangelo Antonioni|antonioni, Wim Wenders|wenders, Werner Herzog|herzog, Fritz Lang, Billy Wilder|wilder, Orson Welles|welles, John Ford, Charles Chaplin|chaplin, Buster Keaton, Howard Hawks, Frank Capra|capra, Mel Gibson, Ben Affleck, Kevin Smith, John Carpenter|carpenter, Wes Craven|craven, George A. Romero|romero, Brian De Palma|de palma, Oliver Stone, Robert Altman|altman, Terrence Malick|malick, Richard Linklater|linklater, Sam Mendes|mendes, Danny Boyle|boyle, Guy Ritchie|ritchie, Edgar Wright, Ken Loach|loach, Mike Leigh, Steve McQueen, Joe Wright, Christopher McQuarrie, Patty Jenkins, Ava DuVernay, Barry Jenkins, Ryan Coogler|coogler, James Gunn|gunn, Hermanos Russo/Frères Russo/Russo brothers|russo, Hermanas Wachowski/Les Wachowski/The Wachowskis|wachowski, Hermanos Coen/Frères Coen/Coen brothers|coen, Satoshi Kon, Mamoru Hosoda, Makoto Shinkai|shinkai, Isao Takahata|takahata, Roman Polanski|polanski, Milos Forman, Andrzej Wajda, Krzysztof Kieślowski|kieslowski, Sergei Eisenstein|eisenstein, Abbas Kiarostami|kiarostami, Asghar Farhadi|farhadi, Satyajit Ray, Gus Van Sant, M. Night Shyamalan|shyamalan, Guillermo Arriaga, Robert Rodríguez|robert rodriguez, Alex Garland, Mike Flanagan, James Wan, Leigh Whannell'
@@ -88,7 +118,8 @@ export const PACKS: PackDef[] = [
 	{
 		id: 'deportes',
 		name: { es: 'Deportes', fr: 'Sports', en: 'Sports' },
-		blurb: { es: 'Fútbol, tenis, Fórmula 1 y atletismo.', fr: 'Football, tennis, Formule 1 et athlétisme.', en: 'Football, tennis, Formula 1 and athletics.' },
+		blurb: { es: 'Deportes, juegos y aficiones.', fr: 'Sports, jeux et loisirs.', en: 'Sports, games and hobbies.' },
+		pool: { id: 't07', list: T07 },
 		color: '#8fc1e8',
 		prompts: [
 			{
@@ -131,7 +162,8 @@ export const PACKS: PackDef[] = [
 	{
 		id: 'geografia',
 		name: { es: 'Geografía', fr: 'Géographie', en: 'Geography' },
-		blurb: { es: 'Países, ríos, montañas, mares e islas.', fr: 'Pays, fleuves, montagnes, mers et îles.', en: 'Countries, rivers, mountains, seas and islands.' },
+		blurb: { es: 'Países, ciudades y viajes.', fr: 'Pays, villes et voyages.', en: 'Countries, cities and travel.' },
+		pool: { id: 't08', list: T08 },
 		color: '#b8a6e3',
 		prompts: [
 			{
@@ -170,5 +202,13 @@ export const PACKS: PackDef[] = [
 				a: 'Washington:12, Buenos Aires:12, Ciudad de México/Mexico/Mexico City:10|méxico;cdmx;mexico df, Lima:8, Bogotá:8|bogota, Santiago:7|santiago de chile, Caracas:5, Quito:4, La Habana/La Havane/Havana:4|habana, Montevideo:4, Ottawa:4, Brasilia/Brasília/Brasília:3, Asunción/Asunción/Asunción:3|asuncion, La Paz:3, San José:1.5|san jose, Panamá/Panama/Panama City:1.5|ciudad de panamá, Santo Domingo/Saint-Domingue/Santo Domingo:1.5, Sucre:1, Managua:1, Tegucigalpa:1, San Salvador:1, Ciudad de Guatemala/Guatemala/Guatemala City:1|guatemala, San Juan:0.6, Puerto Príncipe/Port-au-Prince/Port-au-Prince:0.3, Kingston:0.3, Belmopán/Belmopan/Belmopan:0.1|belmopan, Nasáu/Nassau/Nassau:0.1, Georgetown:0.05, Paramaribo:0.05, Puerto España/Port-d’Espagne/Port of Spain:0.03, Cayena/Cayenne/Cayenne:0.02, Bridgetown:0.02, Castries:0.01, Roseau:0.01, Basseterre:0.01, Kingstown:0.01'
 			}
 		]
+	},
+	{
+		id: 'naturaleza',
+		name: { es: 'Naturaleza', fr: 'Nature', en: 'Nature' },
+		blurb: { es: 'Animales, plantas y tiempo.', fr: 'Animaux, plantes et météo.', en: 'Animals, plants and weather.' },
+		color: '#b9dcb0',
+		prompts: [],
+		pool: { id: 't04', list: T04 }
 	}
 ];

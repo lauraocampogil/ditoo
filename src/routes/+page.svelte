@@ -85,9 +85,14 @@
 	const playedToday = $derived(daily && !pack ? !!saved.days[`${lang}-${daily.number}`] : false);
 	const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : lang === 'fr' ? 'fr-FR' : 'es-ES');
 
+	/** Every prompt this player has already answered, so themes never ask them again. */
+	function seenIds(): Set<string> {
+		return new Set([...Object.values(saved.days), ...Object.values(saved.packs)].flat().map((r) => r.promptId));
+	}
+
 	function setLang(l: Lang) {
 		lang = l;
-		daily = pack ? { number: 0, lang: l, prompts: packPrompts(pack, l) } : getDaily(l, testDay ?? undefined);
+		daily = pack ? { number: 0, lang: l, prompts: packPrompts(pack, l, seenIds()) } : getDaily(l, testDay ?? undefined);
 		loadLive(daily.prompts);
 		saved = { ...saved, lang: l };
 		save(saved);
@@ -353,7 +358,8 @@
 			ask();
 		} else {
 			if (pack) {
-				saved = { ...saved, packs: { ...saved.packs, [`${lang}-${pack.id}`]: results } };
+				// last round (for the themes page) + every round kept, so no prompt comes back
+				saved = { ...saved, packs: { ...saved.packs, [`${lang}-${pack.id}`]: results, [`${lang}-${pack.id}#${Date.now()}`]: results } };
 				syncPlay(pack.id, lang, 0, results);
 			} else {
 				const first = !saved.days[`${lang}-${daily.number}`];

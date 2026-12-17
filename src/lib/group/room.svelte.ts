@@ -1,6 +1,6 @@
 // A group game: the host's browser runs the game and broadcasts its state; the others send answers.
 import { getGroupPrompts } from '../game/daily';
-import { PACKS, packPrompts } from '../data/packs';
+import { PACKS, packAllPrompts } from '../data/packs';
 import { findAnswer, isBanned, norm, score } from '../game/scoring';
 import type { Lang, PlanetType, Prompt } from '../game/types';
 import { localTransport, supabaseTransport, type Transport } from './transport';
@@ -49,7 +49,7 @@ export interface GameState {
 
 /** All prompts a group game can use, by key. */
 export function promptPool(lang: Lang): Map<string, Prompt> {
-	const all = [...getGroupPrompts(lang), ...PACKS.flatMap((p) => packPrompts(p, lang))];
+	const all = [...getGroupPrompts(lang), ...PACKS.flatMap((p) => packAllPrompts(p, lang))];
 	return new Map(all.map((p) => [p.id, p]));
 }
 
