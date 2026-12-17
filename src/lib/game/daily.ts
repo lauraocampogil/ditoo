@@ -5,6 +5,7 @@ import { FR } from '../data/fr';
 import { EN } from '../data/en';
 import { EXTRA, EXTRA_SHARE } from '../data/extra';
 import { DAYS, dayPrompts } from '../data/days';
+import { POOL_DAYS, poolPrompts } from '../data/pool';
 
 /** Day #1 of Ditoo. A new mission starts at local midnight, like Wordle: everyone on the same date plays the same set. */
 export const LAUNCH = Date.UTC(2026, 11, 16);
@@ -26,13 +27,16 @@ export function msToNext(now = Date.now()): number {
 	return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now;
 }
 
-/** How many different days exist (day 1 + the shared day bank). After that the bank cycles. */
-export const TOTAL_DAYS = 1 + DAYS.length;
+/** Hand-made days: day 1 + the shared day bank (days 2–31). */
+const FIRST_DAYS = 1 + DAYS.length;
+/** How many different days exist. After that everything cycles from day 1. */
+export const TOTAL_DAYS = FIRST_DAYS + POOL_DAYS.length;
 
 function promptsFor(lang: Lang, n: number) {
 	const idx = (n - 1) % TOTAL_DAYS;
 	if (idx === 0) return parseDay(BANK[lang][0], lang, n, EXTRA[lang], EXTRA_SHARE);
-	return dayPrompts(DAYS[idx - 1], n, lang);
+	if (idx < FIRST_DAYS) return dayPrompts(DAYS[idx - 1], n, lang);
+	return poolPrompts(idx - FIRST_DAYS, lang);
 }
 
 export function getDaily(lang: Lang, n = dayNumber()): Daily {
