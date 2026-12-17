@@ -53,16 +53,29 @@ export function findAnswer(prompt: Prompt, input: string): Answer | null {
 	return null;
 }
 
+/** Every answer Ditoo knows in any prompt (filled in once by the game). */
+const KNOWN = new Set<string>();
+export function addKnownWords(words: Iterable<string>) {
+	for (const w of words) KNOWN.add(clean(w));
+}
+export function knownWord(input: string): boolean {
+	return KNOWN.has(clean(input));
+}
+
 /** Closest correct answer for a misspelt one ("platno" → "plátano"), or null. */
 export function suggest(prompt: Prompt, input: string): string | null {
 	const a = clean(input);
 	if (a.length < 3) return null;
-	const max = a.length <= 4 ? 1 : a.length <= 7 ? 2 : 3;
+	// A real word spelt right (e.g. "Mongolia" for an African country) is simply wrong: no suggestion.
+	if (knownWord(input)) return null;
+	const max = a.length <= 5 ? 1 : 2;
 	let best: { w: string; d: number; p: number } | null = null;
 	for (const x of prompt.answers) {
 		for (const w of [x.w, ...(x.alt ?? [])]) {
 			const n = clean(w);
 			const d = n.startsWith(a) && a.length >= 4 ? 1 : lev(n, a);
+			// beyond one typo, the word must at least start the same way
+			if (d > 1 && n[0] !== a[0]) continue;
 			if (d <= max && (!best || d < best.d || (d === best.d && x.p > best.p))) best = { w: x.w, d, p: x.p };
 		}
 	}

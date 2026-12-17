@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { loadKnownWords } from '../lib/game/known';
 	import { onMount, tick } from 'svelte';
 	import gsap from 'gsap';
 	import { t, detectLang, LANGS } from '../lib/i18n';
@@ -96,6 +97,7 @@
 	const word = $derived(phase === 'fly' ? last?.answer || '…' : phase === 'ask' ? answer || '?' : '?');
 
 	onMount(() => {
+		setTimeout(loadKnownWords, 300);
 		saved = load();
 		plus = cachedPlus();
 		checkPlus().then((v) => (plus = v));

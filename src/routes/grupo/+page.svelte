@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { loadKnownWords } from '../../lib/game/known';
 	import { onMount, tick } from 'svelte';
 	import PageShell from '../../lib/components/PageShell.svelte';
 	import Companion from '../../lib/components/Companion.svelte';
@@ -31,6 +32,7 @@
 	const nameOf = (id: string) => s?.players.find((p) => p.id === id)?.name ?? '?';
 
 	onMount(() => {
+		setTimeout(loadKnownWords, 300);
 		const saved = load();
 		lang = saved.lang ?? detectLang();
 		document.documentElement.lang = lang;
