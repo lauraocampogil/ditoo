@@ -18,7 +18,7 @@ export async function getSession(): Promise<Session | null> {
 }
 
 export function signInWithGoogle() {
-	return supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href.split('#')[0] } });
+	return supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href.split('#')[0], queryParams: { prompt: 'select_account' } } });
 }
 
 export function signOut() {

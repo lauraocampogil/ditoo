@@ -470,9 +470,6 @@
 		<section class="center ask" aria-live="polite">
 			<div class="qhead">
 				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, 'soloKind', { n: i + 1 })}</span>
-				<span class="secs" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
-					<b>{time}</b>
-				</span>
 			</div>
 			<h2>{prompt.text}</h2>
 			<form class="field" onsubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -480,7 +477,10 @@
 				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={() => { err = ''; hint = null; }} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
 				<button type="submit" class="go" disabled={checking}>{checking ? '…' : t(lang, 'launch')}</button>
 			</form>
-			<span class="tline" class:low={time <= 5} aria-hidden="true"><i style="width:{(time / TIME) * 100}%"></i></span>
+			<div class="timer" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
+				<span class="tline" aria-hidden="true"><i style="width:{(time / TIME) * 100}%"></i></span>
+				<b>{time}</b>
+			</div>
 			{#if hint}
 				<button class="sugg" onclick={acceptHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>
 			{:else if err}<p class="err" role="alert">{err}</p>{/if}
@@ -590,7 +590,7 @@
 			<div class="sheet" role="dialog" aria-modal="true" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
 				<div class="row between">
 					<h2>{sheet === 'menu' ? t(lang, 'menu') : sheet === 'board' ? t(lang, 'board') : sheet === 'how' ? t(lang, 'how') : sheet === 'lang' ? t(lang, 'language') : sheet === 'settings' ? t(lang, 'set.title') : t(lang, 'unlimited')}</h2>
-					<button class="round" onclick={() => (sheet = null)} aria-label={t(lang, 'close')}>×</button>
+					<button class="round" onclick={() => { if (sheet === 'settings') saved = load(); sheet = null; }} aria-label={t(lang, 'close')}>×</button>
 				</div>
 				{#if sheet === 'menu'}
 					<button class="item" onclick={() => (sheet = 'how')}>{t(lang, 'how')}</button>
@@ -612,7 +612,6 @@
 					<span class="chip"><Icon name="fire" /> {t(lang, 'streak')}: {streak}</span>
 				{:else if sheet === 'settings'}
 					<Settings {lang} />
-					<button class="item" onclick={() => { saved = load(); sheet = null; }}>{t(lang, 'close')}</button>
 				{:else if sheet === 'lang'}
 					{#each LANGS as l}
 						<button class="item" class:on={l.code === lang} onclick={() => { setLang(l.code); sheet = null; }}>{l.label}</button>
@@ -1047,13 +1046,13 @@
 	/* question header: kind + seconds left */
 	.qhead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 	.qhead .kind { text-align: left; }
-	.secs { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
-	.tline { display: block; width: 100%; margin-top: 12px; height: 8px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.6); }
+	.timer { align-self: stretch; width: 100%; margin-top: 12px; text-align: center; }
+	.timer b { display: block; margin-top: 4px; font-size: 26px; font-weight: 400; line-height: 1; color: var(--ink); }
+	.timer.low b { color: var(--rose); animation: beat 1s ease-in-out infinite; }
+	@keyframes beat { 50% { transform: scale(1.18); } }
+	.tline { display: block; width: 100%; height: 8px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.6); }
 	.tline i { display: block; height: 100%; background: #f6c9a8; transition: width 1s linear; }
-	.tline.low i { background: var(--rose); }
-	.secs b { min-width: 30px; text-align: right; }
-	.secs b { font-size: 30px; font-weight: 400; line-height: 1; }
-	.secs.low b { color: var(--rose); animation: pulse 1s ease-in-out infinite; }
+	.timer.low .tline i { background: var(--rose); }
 	.ask h2 { margin-top: 4px; }
 	.sugg {
 		margin: 12px 0 0;
