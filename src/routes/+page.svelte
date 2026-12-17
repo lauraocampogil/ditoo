@@ -6,6 +6,7 @@
 	import { NOTICE } from '../lib/legal';
 	import { cachedPlus, checkPlus, isOwner } from '../lib/plus';
 	import EndExtras from '../lib/components/EndExtras.svelte';
+	import * as sfx from '../lib/sound';
 	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
@@ -163,7 +164,11 @@
 		clearInterval(timer);
 		timer = setInterval(() => {
 			time -= 1;
-			if (time <= 0) submit(true);
+			if (time > 0 && time <= 5) sfx.tick(time);
+			if (time <= 0) {
+				if (!answer.trim()) sfx.deflate();
+				submit(true);
+			}
 		}, 1000);
 		await tick();
 		if (flyEl) gsap.fromTo(flyEl, { y: 30, opacity: 0, rotation: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'back.out(2)' });
@@ -171,6 +176,9 @@
 	}
 
 	let checking = $state(false);
+	$effect(() => {
+		if (err) sfx.wrong();
+	});
 
 	async function submit(force = false) {
 		if (phase !== 'ask' || !prompt) return;
@@ -221,8 +229,13 @@
 		const tl = gsap.timeline({
 			onComplete: () => {
 				revealed = true;
+				if (r.valid) sfx.chime(r.tier);
 			}
 		});
+		if (r.valid) {
+			sfx.launch(r.pts);
+			sfx.buddy(saved.companion ?? 'globo');
+		} else if (r.answer) sfx.wrong();
 		const vh = window.innerHeight;
 		const lead = Math.min(dist, vh * 0.32);
 		if (flyEl) {
@@ -308,6 +321,7 @@
 			}
 			save(saved);
 			phase = 'end';
+			sfx.fanfare();
 		}
 	}
 

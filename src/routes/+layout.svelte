@@ -5,11 +5,18 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { load } from '../lib/game/storage';
 	import Notice from '../lib/components/Notice.svelte';
+	import { tap } from '../lib/sound';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
+		// soft pop on every button and button-like link
+		const onTap = (e: PointerEvent) => {
+			const el = (e.target as HTMLElement | null)?.closest('button, a.btn, a.act, a.item, .langs button');
+			if (el && !(el as HTMLButtonElement).disabled) tap();
+		};
+		document.addEventListener('pointerdown', onTap);
 		// Hand-drawn "boiling" lines: switch the noise seed a few times a second
 		const light = load().settings.light || matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document.documentElement.classList.toggle('light', light);

@@ -9,9 +9,10 @@
 		['corrections', 'set.corrections'],
 		['clearRejected', 'set.clear'],
 		['shareLink', 'set.link'],
+		['sound', 'set.sound'],
 		['light', 'set.light']
 	];
-	const subs: Record<keyof Settings, string> = { corrections: 'set.correctionsSub', clearRejected: 'set.clearSub', shareLink: 'set.linkSub', light: 'set.lightSub' };
+	const subs: Record<keyof Settings, string> = { corrections: 'set.correctionsSub', clearRejected: 'set.clearSub', shareLink: 'set.linkSub', light: 'set.lightSub', sound: 'set.soundSub' };
 
 	function flip(k: keyof Settings) {
 		settings = { ...settings, [k]: !settings[k] };

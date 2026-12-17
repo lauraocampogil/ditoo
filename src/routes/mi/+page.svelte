@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { buddy } from '../../lib/sound';
 	import { onMount } from 'svelte';
 	import type { Session } from '@supabase/supabase-js';
 	import PageShell from '../../lib/components/PageShell.svelte';
@@ -55,6 +56,7 @@
 	});
 
 	async function choose(id: string) {
+		buddy(id);
 		if (!saved) return;
 		saved = { ...saved, companion: id };
 		save(saved);

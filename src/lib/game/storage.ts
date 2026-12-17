@@ -23,11 +23,13 @@ export interface Settings {
 	clearRejected: boolean;
 	/** Add the ditoo.io link under shared results. */
 	shareLink: boolean;
+	/** Sounds on. */
+	sound: boolean;
 	/** Fewer animations, lighter drawing. */
 	light: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { corrections: true, clearRejected: false, shareLink: true, light: false };
+export const DEFAULT_SETTINGS: Settings = { corrections: true, clearRejected: false, shareLink: true, light: false, sound: true };
 
 const EMPTY: Saved = { lang: null, streak: 0, best: 0, lastDay: 0, days: {}, sound: true, packs: {}, companion: 'globo', settings: DEFAULT_SETTINGS };
 
