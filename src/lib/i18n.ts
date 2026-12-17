@@ -1,5 +1,6 @@
 import type { Lang } from './game/types';
 import { MORE } from './i18n-more';
+import { PLUS } from './i18n-plus';
 
 type Dict = Record<string, string>;
 
@@ -291,7 +292,7 @@ const en: Dict = {
 	'unlimited.soon': 'Soon: a one-time €5 unlock to replay past missions without limits.'
 };
 
-const DICTS: Record<Lang, Dict> = { es: { ...es, ...MORE.es }, fr: { ...fr, ...MORE.fr }, en: { ...en, ...MORE.en } };
+const DICTS: Record<Lang, Dict> = { es: { ...es, ...MORE.es, ...PLUS.es }, fr: { ...fr, ...MORE.fr, ...PLUS.fr }, en: { ...en, ...MORE.en, ...PLUS.en } };
 
 export function t(lang: Lang, key: string, vars: Record<string, string | number> = {}): string {
 	const s = DICTS[lang][key] ?? DICTS.es[key] ?? key;

@@ -1,0 +1,68 @@
+// Texts for Ditoo+ and the archive. Kept short on purpose.
+type Dict = Record<string, string>;
+
+export const PLUS: { es: Dict; fr: Dict; en: Dict } = {
+	es: {
+		'nav.plus': 'Ditoo+',
+		'nav.archive': 'Archivo',
+		'plus.line': 'Todo Ditoo. Para siempre.',
+		'plus.items': 'Días anteriores · Temas · Sin anuncios',
+		'plus.buy': 'DESBLOQUEAR · 5 €',
+		'plus.once': 'Pago único',
+		'plus.signin': 'CONTINUAR CON GOOGLE',
+		'plus.signinNote': 'Primero inicia sesión, así Ditoo+ va contigo en todos tus dispositivos.',
+		'plus.waiting': 'Confirmando el pago…',
+		'plus.thanks': '¡Ya tienes todo Ditoo!',
+		'plus.have': 'Tienes Ditoo+',
+		'plus.slow': 'El pago tarda en confirmarse. Vuelve en un minuto: se activará solo.',
+		'plus.open': 'ABRIR EL ARCHIVO',
+		'plus.locked': 'Con Ditoo+',
+		'archive.eyebrow': 'DÍAS ANTERIORES',
+		'archive.title': 'Archivo',
+		'archive.empty': 'Mañana aparecerá aquí la misión de hoy.',
+		'archive.play': 'Jugar',
+		'archive.again': 'Ver'
+	},
+	fr: {
+		'nav.plus': 'Ditoo+',
+		'nav.archive': 'Archives',
+		'plus.line': 'Tout Ditoo. Pour toujours.',
+		'plus.items': 'Jours passés · Thèmes · Sans pub',
+		'plus.buy': 'DÉBLOQUER · 5 €',
+		'plus.once': 'Paiement unique',
+		'plus.signin': 'CONTINUER AVEC GOOGLE',
+		'plus.signinNote': 'Connecte-toi d’abord : Ditoo+ te suivra sur tous tes appareils.',
+		'plus.waiting': 'Confirmation du paiement…',
+		'plus.thanks': 'Tu as tout Ditoo !',
+		'plus.have': 'Tu as Ditoo+',
+		'plus.slow': 'Le paiement met du temps à se confirmer. Reviens dans une minute : il s’activera tout seul.',
+		'plus.open': 'OUVRIR LES ARCHIVES',
+		'plus.locked': 'Avec Ditoo+',
+		'archive.eyebrow': 'JOURS PASSÉS',
+		'archive.title': 'Archives',
+		'archive.empty': 'Demain, la mission du jour apparaîtra ici.',
+		'archive.play': 'Jouer',
+		'archive.again': 'Voir'
+	},
+	en: {
+		'nav.plus': 'Ditoo+',
+		'nav.archive': 'Archive',
+		'plus.line': 'All of Ditoo. Forever.',
+		'plus.items': 'Past days · Themes · No ads',
+		'plus.buy': 'UNLOCK · €5',
+		'plus.once': 'One-time payment',
+		'plus.signin': 'CONTINUE WITH GOOGLE',
+		'plus.signinNote': 'Sign in first, so Ditoo+ follows you on every device.',
+		'plus.waiting': 'Confirming your payment…',
+		'plus.thanks': 'You have all of Ditoo!',
+		'plus.have': 'You have Ditoo+',
+		'plus.slow': 'The payment is taking a while to confirm. Come back in a minute: it will switch on by itself.',
+		'plus.open': 'OPEN THE ARCHIVE',
+		'plus.locked': 'With Ditoo+',
+		'archive.eyebrow': 'PAST DAYS',
+		'archive.title': 'Archive',
+		'archive.empty': 'Tomorrow, today’s mission will show up here.',
+		'archive.play': 'Play',
+		'archive.again': 'See'
+	}
+};

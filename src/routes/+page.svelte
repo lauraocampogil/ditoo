@@ -4,6 +4,7 @@
 	import { t, detectLang, LANGS } from '../lib/i18n';
 	import { getDaily, dayNumber, msToNext } from '../lib/game/daily';
 	import { NOTICE } from '../lib/legal';
+	import { cachedPlus, checkPlus } from '../lib/plus';
 	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
@@ -92,10 +93,26 @@
 
 	onMount(() => {
 		saved = load();
-		const tema = new URLSearchParams(location.search).get('tema');
-		pack = PACKS.find((p) => p.id === tema) ?? null;
-		const dia = Number(new URLSearchParams(location.search).get('dia'));
-		if (dia >= 1 && dia <= 366) testDay = dia;
+		const q = new URLSearchParams(location.search);
+		const wantPack = PACKS.find((p) => p.id === q.get('tema')) ?? null;
+		const dia = Number(q.get('dia'));
+		const wantDay = dia >= 1 && dia < dayNumber() ? dia : null;
+		// Themes and past days are part of Ditoo+
+		if (wantPack || wantDay) {
+			const open = () => {
+				pack = wantPack;
+				testDay = wantPack ? null : wantDay;
+			};
+			const fast = cachedPlus();
+			if (fast) open();
+			checkPlus().then((ok) => {
+				if (!ok) location.replace(link('/plus/'));
+				else if (!fast) {
+					open();
+					setLang(lang);
+				}
+			});
+		}
 		setLang(saved.lang ?? detectLang());
 		const tickCd = () => {
 			const ms = msToNext();
@@ -271,8 +288,14 @@
 				syncPlay(pack.id, lang, 0, results);
 			} else {
 				const first = !saved.days[`${lang}-${daily.number}`];
-				saved = finishDay(saved, lang, daily.number, results);
-				if (first) syncPlay('daily', lang, daily.number, results);
+				if (testDay) {
+					// A past day from the archive: kept in the history, the streak is not touched
+					if (first) saved = { ...saved, days: { ...saved.days, [`${lang}-${daily.number}`]: results } };
+					if (first) syncPlay('archive', lang, daily.number, results);
+				} else {
+					saved = finishDay(saved, lang, daily.number, results);
+					if (first) syncPlay('daily', lang, daily.number, results);
+				}
 			}
 			save(saved);
 			phase = 'end';
@@ -542,7 +565,9 @@
 					<a class="item" href={link('/mi/')}>{t(lang, 'nav.mine')}</a>
 					<a class="item" href={link('/amigos/')}>{t(lang, 'nav.friends')}</a>
 					<a class="item" href={link('/temas/')}>{t(lang, 'nav.themes')}</a>
+					<a class="item" href={link('/archivo/')}>{t(lang, 'nav.archive')}</a>
 					<a class="item" href={link('/grupo/')}>{t(lang, 'nav.group')}</a>
+					<a class="item" href={link('/plus/')}>{t(lang, 'nav.plus')}</a>
 					<button class="item" onclick={() => (sheet = 'settings')}>{t(lang, 'set.title')}</button>
 					<button class="item" onclick={() => (sheet = 'lang')}>{t(lang, 'language')} · {LANGS.find((l) => l.code === lang)?.label}</button>
 					{#if phase !== 'home'}<button class="item" onclick={home}>{t(lang, 'home')}</button>{/if}

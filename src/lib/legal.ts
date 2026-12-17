@@ -18,7 +18,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
 			{ h: 'Comprobación de respuestas', p: ['Si escribes una palabra que no está en nuestras listas, enviamos la pregunta y esa palabra (nada más) a un servicio de IA (Anthropic) para comprobar si es correcta. El veredicto se guarda sin datos personales.'] },
 			{ h: 'Partida en grupo', p: ['En el modo en grupo, el nombre que eliges y tus respuestas se envían en tiempo real a los demás jugadores de la sala. No se guardan después de la partida.'] },
 			{ h: 'Cookies', p: ['Ditoo no usa cookies de publicidad ni de seguimiento. Solo usa el almacenamiento del navegador necesario para que el juego funcione y, si inicias sesión, para mantener tu sesión. Si más adelante añadimos publicidad o estadísticas, te pediremos permiso antes.'] },
-			{ h: 'Con quién trabajamos', p: ['Supabase (base de datos e inicio de sesión, servidores en Irlanda, UE), Cloudflare (alojamiento de la web), Google (inicio de sesión) y Anthropic (comprobación de palabras). Solo reciben lo necesario para prestar su servicio.'] },
+			{ h: 'Con quién trabajamos', p: ['Supabase (base de datos e inicio de sesión, servidores en Irlanda, UE), Cloudflare (alojamiento de la web), Google (inicio de sesión), Anthropic (comprobación de palabras) y Stripe (pagos de Ditoo+; nosotros nunca vemos los datos de tu tarjeta). Solo reciben lo necesario para prestar su servicio.'] },
 			{ h: 'Base legal y conservación', p: ['Tratamos tus datos para darte el servicio que pides (el juego y tu cuenta). Guardamos los datos de tu cuenta mientras la tengas. Puedes pedir que la borremos cuando quieras.'] },
 			{ h: 'Tus derechos', p: [`Puedes pedir acceso, corrección, borrado o una copia de tus datos, u oponerte a su uso, escribiendo a ${CONTACT}. También puedes reclamar ante la Autoridad de Protección de Datos de Bélgica (autoriteprotectiondonnees.be).`] }
 		]
@@ -34,7 +34,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
 			{ h: 'Vérification des réponses', p: ['Si tu écris un mot absent de nos listes, nous envoyons la question et ce mot (rien d’autre) à un service d’IA (Anthropic) pour vérifier s’il est correct. Le verdict est gardé sans données personnelles.'] },
 			{ h: 'Partie en groupe', p: ['En mode groupe, le nom que tu choisis et tes réponses sont envoyés en direct aux autres joueurs du salon. Ils ne sont pas gardés après la partie.'] },
 			{ h: 'Cookies', p: ['Ditoo n’utilise pas de cookies publicitaires ni de suivi. Seul le stockage du navigateur nécessaire au jeu est utilisé et, si tu te connectes, pour garder ta session. Si nous ajoutons un jour de la publicité ou des statistiques, nous te demanderons ton accord avant.'] },
-			{ h: 'Nos prestataires', p: ['Supabase (base de données et connexion, serveurs en Irlande, UE), Cloudflare (hébergement du site), Google (connexion) et Anthropic (vérification des mots). Ils reçoivent uniquement ce qui est nécessaire à leur service.'] },
+			{ h: 'Nos prestataires', p: ['Supabase (base de données et connexion, serveurs en Irlande, UE), Cloudflare (hébergement du site), Google (connexion), Anthropic (vérification des mots) et Stripe (paiements Ditoo+ ; nous ne voyons jamais les données de ta carte). Ils reçoivent uniquement ce qui est nécessaire à leur service.'] },
 			{ h: 'Base légale et conservation', p: ['Nous traitons tes données pour te fournir le service demandé (le jeu et ton compte). Les données de ton compte sont gardées tant que tu l’as. Tu peux demander sa suppression à tout moment.'] },
 			{ h: 'Tes droits', p: [`Tu peux demander l’accès, la correction, la suppression ou une copie de tes données, ou t’opposer à leur usage, en écrivant à ${CONTACT}. Tu peux aussi porter plainte auprès de l’Autorité de protection des données (autoriteprotectiondonnees.be).`] }
 		]
@@ -50,7 +50,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
 			{ h: 'Answer checks', p: ['If you type a word that is not in our lists, we send the prompt and that word (nothing else) to an AI service (Anthropic) to check whether it is correct. The verdict is kept without any personal data.'] },
 			{ h: 'Group games', p: ['In group mode, the name you choose and your answers are sent live to the other players in the room. They are not kept after the game.'] },
 			{ h: 'Cookies', p: ['Ditoo uses no advertising or tracking cookies. It only uses the browser storage the game needs and, if you sign in, to keep you signed in. If we ever add ads or analytics, we will ask for your permission first.'] },
-			{ h: 'Who we work with', p: ['Supabase (database and sign-in, servers in Ireland, EU), Cloudflare (website hosting), Google (sign-in) and Anthropic (word checks). They only receive what they need to provide their service.'] },
+			{ h: 'Who we work with', p: ['Supabase (database and sign-in, servers in Ireland, EU), Cloudflare (website hosting), Google (sign-in), Anthropic (word checks) and Stripe (Ditoo+ payments; we never see your card details). They only receive what they need to provide their service.'] },
 			{ h: 'Legal basis and retention', p: ['We process your data to give you the service you ask for (the game and your account). Account data is kept for as long as you have the account. You can ask us to delete it at any time.'] },
 			{ h: 'Your rights', p: [`You can ask for access, correction, deletion or a copy of your data, or object to its use, by writing to ${CONTACT}. You can also complain to the Belgian Data Protection Authority (dataprotectionauthority.be).`] }
 		]
@@ -65,6 +65,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		sections: [
 			{ h: 'El juego', p: ['Ditoo es un juego gratuito de palabras de Unix Creative Studio (Bruselas, Bélgica). Al jugar aceptas estas condiciones.'] },
 			{ h: 'Juega limpio', p: ['No uses programas automáticos, no intentes engañar a las clasificaciones y no escribas nombres ni respuestas ofensivas en el modo en grupo. Podemos borrar cuentas o resultados que no respeten esto.'] },
+			{ h: 'Ditoo+', p: ['Ditoo+ es una compra digital de pago único (5 €, IVA incluido) que se activa al instante en tu cuenta. Al comprarlo aceptas que el acceso empiece en ese momento, por lo que pierdes el derecho de desistimiento de 14 días para contenido digital. Si algo no funciona, escríbenos y lo arreglamos o te devolvemos el dinero.'] },
 			{ h: 'Puntuaciones', p: ['Los porcentajes y puntos son estimaciones para jugar y pueden cambiar. Ditoo puede cambiar, pausar o terminar en cualquier momento.'] },
 			{ h: 'Contenido', p: ['El diseño, los textos y las preguntas de Ditoo son de Unix Creative Studio. Puedes compartir tus resultados libremente.'] },
 			{ h: 'Responsabilidad', p: ['Ditoo se ofrece tal cual, sin garantías. Se aplica la ley belga.'] },
@@ -78,6 +79,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		sections: [
 			{ h: 'Le jeu', p: ['Ditoo est un jeu de mots gratuit d’Unix Creative Studio (Bruxelles, Belgique). En jouant, tu acceptes ces conditions.'] },
 			{ h: 'Joue fair-play', p: ['N’utilise pas de programmes automatiques, n’essaie pas de tricher dans les classements et n’écris pas de noms ou de réponses offensants en mode groupe. Nous pouvons supprimer les comptes ou résultats qui ne respectent pas cela.'] },
+			{ h: 'Ditoo+', p: ['Ditoo+ est un achat numérique unique (5 €, TVA incluse) activé immédiatement sur ton compte. En l’achetant, tu acceptes que l’accès commence tout de suite et tu renonces donc au droit de rétractation de 14 jours pour les contenus numériques. Si quelque chose ne marche pas, écris-nous : nous réglons le problème ou te remboursons.'] },
 			{ h: 'Scores', p: ['Les pourcentages et les points sont des estimations pour le jeu et peuvent changer. Ditoo peut changer, faire une pause ou s’arrêter à tout moment.'] },
 			{ h: 'Contenu', p: ['Le design, les textes et les questions de Ditoo appartiennent à Unix Creative Studio. Tu peux partager tes résultats librement.'] },
 			{ h: 'Responsabilité', p: ['Ditoo est fourni tel quel, sans garantie. Le droit belge s’applique.'] },
@@ -91,6 +93,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		sections: [
 			{ h: 'The game', p: ['Ditoo is a free word game by Unix Creative Studio (Brussels, Belgium). By playing, you accept these terms.'] },
 			{ h: 'Play fair', p: ['Don’t use bots, don’t try to cheat the leaderboards, and don’t use offensive names or answers in group mode. We may remove accounts or results that break these rules.'] },
+			{ h: 'Ditoo+', p: ['Ditoo+ is a one-time digital purchase (€5, VAT included) that switches on instantly on your account. By buying it, you agree that access starts right away, so you lose the 14-day right of withdrawal for digital content. If something doesn’t work, write to us and we will fix it or refund you.'] },
 			{ h: 'Scores', p: ['Percentages and points are estimates for the game and may change. Ditoo may change, pause or end at any time.'] },
 			{ h: 'Content', p: ['Ditoo’s design, texts and prompts belong to Unix Creative Studio. You are free to share your results.'] },
 			{ h: 'Liability', p: ['Ditoo is provided as is, without warranties. Belgian law applies.'] },
