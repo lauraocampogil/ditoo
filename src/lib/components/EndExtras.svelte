@@ -6,6 +6,8 @@
 	import { t } from '../i18n';
 	import { supabase } from '../supabase';
 	import { NOTICE } from '../legal';
+	import AdSlot from './AdSlot.svelte';
+	import { SHOP_URL, BUSINESS_MAIL } from '../money';
 	import { score } from '../game/scoring';
 	import { TIER_FILL } from '../game/results';
 	import { stats, type Saved } from '../game/storage';
@@ -119,6 +121,15 @@
 	<div class="pfoot"><span>{t(lang, 'end.groupMeta')}</span><span class="act pink">{t(lang, 'end.groupBtn')}</span></div>
 </a>
 
+<AdSlot place="end" />
+
+{#if SHOP_URL}
+	<a class="promo shop" href={SHOP_URL} target="_blank" rel="noopener">
+		<span class="tag">{t(lang, 'end.shopTag')}</span>
+		<div class="ptext"><h3>{t(lang, 'end.shopTitle')}</h3><p>{t(lang, 'end.shopSub')}</p></div>
+	</a>
+{/if}
+
 <div class="panel">
 <h4 class="sect">{t(lang, 'end.catch')} <span>{t(lang, 'end.catchSub')}</span></h4>
 <ol class="catch">
@@ -166,6 +177,7 @@
 
 <p class="foot">
 	{t(lang, 'end.bug')} <a href="mailto:ditoostudio@gmail.com?subject=Ditoo">{t(lang, 'end.contact')}</a> ·
+	<a href="mailto:{BUSINESS_MAIL}?subject=Ditoo%20%C2%B7%20Business">{t(lang, 'end.business')}</a> ·
 	<a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a>
 </p>
 

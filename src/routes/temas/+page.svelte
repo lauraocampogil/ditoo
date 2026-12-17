@@ -7,6 +7,7 @@
 	import { PACKS } from '../../lib/data/packs';
 	import type { Lang } from '../../lib/game/types';
 	import { cachedPlus, checkPlus } from '../../lib/plus';
+	import AdSlot from '../../lib/components/AdSlot.svelte';
 
 	let lang = $state<Lang>('es');
 	let saved = $state<Saved | null>(null);
@@ -37,6 +38,7 @@
 			<span class="btn" class:pink={!plus}>{!plus ? t(lang, 'plus.locked') : done ? t(lang, 'themes.again') : t(lang, 'themes.play')} →</span>
 		</a>
 	{/each}
+	<AdSlot place="themes" />
 </PageShell>
 
 <style>
