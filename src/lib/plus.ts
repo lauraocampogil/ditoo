@@ -1,7 +1,7 @@
 import { supabase, getSession } from './supabase';
 
-/** Stripe payment link for Ditoo+ (5 €, one time). Swap for the live link when payments go live. */
-export const PAY_LINK = 'https://buy.stripe.com/test_bJe28r5LUfjYaiC5wAcbC00';
+/** Stripe payment link for Ditoo+ (5 €, one time, real payments). Test link: https://buy.stripe.com/test_bJe28r5LUfjYaiC5wAcbC00 */
+export const PAY_LINK = 'https://buy.stripe.com/bJe28r5LUfjYaiC5wAcbC00';
 
 const CACHE = 'ditoo:plus';
 
