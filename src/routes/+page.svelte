@@ -122,6 +122,8 @@
 			});
 		}
 		setLang(saved.lang ?? detectLang());
+		// a mission left half-way (refresh, closed tab) goes straight back to where it was
+		if (readRun()) start();
 		const tickCd = () => {
 			const ms = msToNext();
 			const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4), s = Math.floor((ms % 6e4) / 1000);
@@ -131,6 +133,34 @@
 		const cd = setInterval(tickCd, 1000);
 		return () => clearInterval(cd);
 	});
+
+	// The game in progress is kept on the device, so a refresh can't restart a prompt or give more time.
+	const RUN = 'ditoo:run';
+	type Run = { key: string; i: number; results: Result[]; deadline: number | null };
+	let deadline = 0;
+	const runKey = () => (pack ? `${lang}-pack-${pack.id}` : `${lang}-${daily?.number}`);
+	function saveRun(d: number | null) {
+		try {
+			localStorage.setItem(RUN, JSON.stringify({ key: runKey(), i, results, deadline: d } satisfies Run));
+		} catch {
+			/* storage unavailable */
+		}
+	}
+	function readRun(): Run | null {
+		try {
+			const r = JSON.parse(localStorage.getItem(RUN) ?? 'null') as Run | null;
+			return r && r.key === runKey() ? r : null;
+		} catch {
+			return null;
+		}
+	}
+	function clearRun() {
+		try {
+			localStorage.removeItem(RUN);
+		} catch {
+			/* storage unavailable */
+		}
+	}
 
 	function moveCam(y: number, duration = 0) {
 		if (!worldEl) return;
@@ -147,6 +177,16 @@
 			moveCam(total * K, 1.2);
 			return;
 		}
+		const run = readRun();
+		if (run && run.results.length <= 7) {
+			// pick up exactly where the player left
+			results = run.results;
+			i = run.i;
+			shownKm = total * 1000;
+			moveCam(total * K, 0);
+			if (results.length > i) return next();
+			return ask(run.deadline ?? undefined);
+		}
 		results = [];
 		i = 0;
 		shownKm = 0;
@@ -154,16 +194,22 @@
 		await ask();
 	}
 
-	async function ask() {
+	async function ask(until?: number) {
 		phase = 'ask';
 		answer = '';
 		err = '';
 		revealed = false;
 		crossed = [];
-		time = TIME;
+		deadline = until ?? Date.now() + TIME * 1000;
+		saveRun(deadline);
+		time = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 		clearInterval(timer);
+		if (time <= 0) {
+			submit(true);
+			return;
+		}
 		timer = setInterval(() => {
-			time -= 1;
+			time = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 			if (time > 0 && time <= 5) sfx.tick(time);
 			if (time <= 0) {
 				if (!answer.trim()) sfx.deflate();
@@ -219,6 +265,7 @@
 		clearInterval(timer);
 		const r = score(prompt, force && answer.trim() && isBanned(prompt, answer) ? '' : answer);
 		results = [...results, r];
+		saveRun(null);
 		phase = 'fly';
 		fly(r);
 	}
@@ -320,6 +367,7 @@
 				}
 			}
 			save(saved);
+			clearRun();
 			phase = 'end';
 			sfx.fanfare();
 		}
