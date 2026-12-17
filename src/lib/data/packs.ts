@@ -8,6 +8,9 @@ import { T04 } from './themes/t04';
 import { T05 } from './themes/t05';
 import { T07 } from './themes/t07';
 import { T08 } from './themes/t08';
+import { T03 } from './themes/t03';
+import { T06 } from './themes/t06';
+import { T11 } from './themes/t11';
 
 export interface PackDef {
 	id: string;
@@ -210,5 +213,29 @@ export const PACKS: PackDef[] = [
 		color: '#b9dcb0',
 		prompts: [],
 		pool: { id: 't04', list: T04 }
+	},
+	{
+		id: 'comida',
+		name: { es: 'Comida', fr: 'Cuisine', en: 'Food' },
+		blurb: { es: 'Platos, postres y bebidas.', fr: 'Plats, desserts et boissons.', en: 'Dishes, desserts and drinks.' },
+		color: '#f6c9a8',
+		prompts: [],
+		pool: { id: 't03', list: T03 }
+	},
+	{
+		id: 'musica',
+		name: { es: 'Música y arte', fr: 'Musique et art', en: 'Music and art' },
+		blurb: { es: 'Canciones, cuadros y personajes.', fr: 'Chansons, tableaux et personnages.', en: 'Songs, paintings and characters.' },
+		color: '#cdb8e6',
+		prompts: [],
+		pool: { id: 't06', list: T06 }
+	},
+	{
+		id: 'palabras',
+		name: { es: 'Palabras', fr: 'Mots', en: 'Words' },
+		blurb: { es: 'Letras, rimas y juegos de palabras.', fr: 'Lettres, rimes et jeux de mots.', en: 'Letters, rhymes and wordplay.' },
+		color: '#f2d48a',
+		prompts: [],
+		pool: { id: 't11', list: T11 }
 	}
 ];
