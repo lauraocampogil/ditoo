@@ -471,7 +471,6 @@
 			<div class="qhead">
 				<span class="kind" class:ecl={prompt.type === 'eclipse'}>{t(lang, 'soloKind', { n: i + 1 })}</span>
 				<span class="secs" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
-					<span class="tline" aria-hidden="true"><i style="width:{(time / TIME) * 100}%"></i></span>
 					<b>{time}</b>
 				</span>
 			</div>
@@ -481,6 +480,7 @@
 				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={() => { err = ''; hint = null; }} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
 				<button type="submit" class="go" disabled={checking}>{checking ? '…' : t(lang, 'launch')}</button>
 			</form>
+			<span class="tline" class:low={time <= 5} aria-hidden="true"><i style="width:{(time / TIME) * 100}%"></i></span>
 			{#if hint}
 				<button class="sugg" onclick={acceptHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>
 			{:else if err}<p class="err" role="alert">{err}</p>{/if}
@@ -1048,9 +1048,9 @@
 	.qhead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 	.qhead .kind { text-align: left; }
 	.secs { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
-	.tline { width: 74px; height: 8px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.6); }
+	.tline { display: block; width: 100%; margin-top: 12px; height: 8px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.6); }
 	.tline i { display: block; height: 100%; background: #f6c9a8; transition: width 1s linear; }
-	.secs.low .tline i { background: var(--rose); }
+	.tline.low i { background: var(--rose); }
 	.secs b { min-width: 30px; text-align: right; }
 	.secs b { font-size: 30px; font-weight: 400; line-height: 1; }
 	.secs.low b { color: var(--rose); animation: pulse 1s ease-in-out infinite; }
