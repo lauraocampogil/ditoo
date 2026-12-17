@@ -3,6 +3,7 @@
 	import gsap from 'gsap';
 	import { t, detectLang, LANGS } from '../lib/i18n';
 	import { getDaily, dayNumber, msToNext } from '../lib/game/daily';
+	import { NOTICE } from '../lib/legal';
 	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
@@ -466,7 +467,7 @@
 				<a href={link('/temas/')}>{t(lang, 'nav.themes').toUpperCase()}</a>
 				<a href={link('/mi/')}>{t(lang, 'nav.mine').toUpperCase()}</a>
 			</nav>
-			<p class="foot">{#if pack}{t(lang, 'pack.label', { name: pack.name[lang] })} · <a href={link('/')}>{t(lang, 'nav.game')}</a>{:else}{t(lang, 'mission')} #{daily?.number} · {t(lang, 'next')} {countdown}{/if}</p>
+			<p class="foot">{#if pack}{t(lang, 'pack.label', { name: pack.name[lang] })} · <a href={link('/')}>{t(lang, 'nav.game')}</a>{:else}{t(lang, 'mission')} #{daily?.number} · {t(lang, 'next')} {countdown}{/if} · <a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a></p>
 		</div>
 	{/if}
 

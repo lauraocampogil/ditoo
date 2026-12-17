@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import { load } from '../lib/game/storage';
+	import Notice from '../lib/components/Notice.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -31,6 +32,7 @@
 </svg>
 
 {@render children()}
+<Notice />
 
 <style>
 	:global(html, body) {

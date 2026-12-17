@@ -3,6 +3,7 @@
 	import { link } from '../nav';
 	import Logo from './Logo.svelte';
 	import { t } from '../i18n';
+	import { NOTICE } from '../legal';
 	import type { Lang } from '../game/types';
 
 	let { lang, eyebrow, title, sub = '', children }: { lang: Lang; eyebrow: string; title: string; sub?: string; children: Snippet } = $props();
@@ -29,6 +30,7 @@
 		<h1>{title}</h1>
 		{#if sub}<p class="sub">{sub}</p>{/if}
 		{@render children()}
+		<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a></p>
 	</main>
 	<svg class="hills" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
 		<g filter="url(#dt-rough2)" stroke="#3f3347" stroke-width="2.5" stroke-linejoin="round">
@@ -62,6 +64,8 @@
 	h1 { margin: 4px 0 0; font-size: clamp(44px, 11vw, 64px); font-weight: 400; line-height: 1; }
 	.sub { margin: 12px 0 0; font-size: 19px; color: #6e5d74; }
 	.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 130px; pointer-events: none; }
+	.legal { margin: 28px 0 0; font-size: 14px; opacity: 0.7; }
+	.legal a { color: inherit; }
 	/* shared card styles for the pages */
 	.col :global(.card) { margin-top: 22px; padding: 22px; border-radius: 24px; background: rgba(255, 250, 246, 0.92); box-shadow: 0 10px 26px rgba(63, 51, 71, 0.1); }
 	.col :global(.card h2) { margin: 0; font-size: 26px; font-weight: 400; }
