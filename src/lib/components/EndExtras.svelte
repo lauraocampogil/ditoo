@@ -119,6 +119,7 @@
 	<div class="pfoot"><span>{t(lang, 'end.groupMeta')}</span><span class="act pink">{t(lang, 'end.groupBtn')}</span></div>
 </a>
 
+<div class="panel">
 <h4 class="sect">{t(lang, 'end.catch')} <span>{t(lang, 'end.catchSub')}</span></h4>
 <ol class="catch">
 	{#each rounds as r, k}
@@ -193,22 +194,26 @@
 		</form>
 	{/if}
 </div>
+</div>
 
 <style>
+	.panel { position: relative; z-index: 5; width: 100%; margin-top: 30px; padding: 4px 18px 22px; border-radius: 26px; background: rgba(63, 51, 71, 0.97); color: #f7efd8; box-shadow: 0 12px 30px rgba(20, 21, 47, 0.25); }
+	.panel .sect:first-child { margin-top: 18px; }
 	.actions { width: 100%; display: grid; gap: 10px; margin-top: 26px; }
 	.row2 { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 	.small { display: flex; flex-wrap: wrap; gap: 8px; }
-	.act { display: inline-flex; align-items: center; justify-content: center; padding: 14px 18px; border: 2px solid #f7efd8; border-radius: 16px; font: 400 17px 'Patrick Hand', sans-serif; letter-spacing: 0.12em; text-decoration: none; cursor: pointer; color: #f7efd8; background: transparent; }
-	.act.pink { background: #e8738a; border-color: #e8738a; color: #2b2340; }
-	.act.sky { background: #8fd3f0; border-color: #8fd3f0; color: #2b2340; font-size: 19px; }
-	.act.dark { background: rgba(20, 21, 47, 0.5); }
+	.act { display: inline-flex; align-items: center; justify-content: center; padding: 14px 20px; border: 2.5px solid #3f3347; border-radius: 999px; font: 400 17px 'Patrick Hand', sans-serif; letter-spacing: 0.1em; text-decoration: none; cursor: pointer; color: #3f3347; background: #fffaf6; box-shadow: 0 5px 0 rgba(20, 21, 47, 0.25); }
+	.act:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(20, 21, 47, 0.25); }
+	.act.pink { background: #f4b6c2; }
+	.act.sky { background: #f6c9a8; font-size: 19px; }
+	.act.dark { background: #fffaf6; }
 	.small .act { padding: 10px 16px; font-size: 15px; }
-	.promo { display: grid; grid-template-columns: 1fr 96px; gap: 6px 12px; width: 100%; margin-top: 26px; padding: 18px; border: 2px solid rgba(247, 239, 216, 0.5); border-radius: 22px; background: rgba(20, 21, 47, 0.45); color: #f7efd8; text-decoration: none; text-align: left; }
-	.tag { grid-column: 1 / -1; justify-self: start; padding: 4px 12px; border-radius: 10px; background: #e8738a; color: #2b2340; font-size: 14px; letter-spacing: 0.12em; }
+	.promo { display: grid; grid-template-columns: 1fr 96px; gap: 6px 12px; width: 100%; margin-top: 30px; padding: 18px; border: 2.5px solid #3f3347; border-radius: 26px; background: rgba(255, 250, 246, 0.96); color: #3f3347; text-decoration: none; text-align: left; box-shadow: 0 12px 30px rgba(20, 21, 47, 0.18); }
+	.tag { grid-column: 1 / -1; justify-self: start; padding: 4px 12px; border: 2px solid #3f3347; border-radius: 999px; background: #f4b6c2; color: #3f3347; font-size: 14px; letter-spacing: 0.12em; }
 	.ptext h3 { margin: 4px 0 0; font-size: 26px; font-weight: 400; }
-	.ptext p { margin: 6px 0 0; font-size: 16px; opacity: 0.8; }
+	.ptext p { margin: 6px 0 0; font-size: 16px; color: #6e5d74; }
 	.pballs { width: 96px; align-self: center; }
-	.pfoot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed rgba(247, 239, 216, 0.3); font-size: 14px; opacity: 0.95; }
+	.pfoot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1.5px dashed rgba(63, 51, 71, 0.3); font-size: 14px; color: #6e5d74; }
 	.pfoot .act { padding: 10px 16px; font-size: 15px; }
 	.sect { width: 100%; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 1px dashed rgba(247, 239, 216, 0.3); font-size: 15px; font-weight: 400; letter-spacing: 0.1em; text-align: left; }
 	.sect span { margin-left: 8px; font-size: 13px; opacity: 0.55; letter-spacing: 0.04em; }
@@ -225,8 +230,8 @@
 	.chev { opacity: 0.5; }
 	.all { padding: 0 0 16px 28px; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-	.chips button { padding: 6px 10px; border: 1.5px solid var(--c, rgba(247, 239, 216, 0.5)); border-radius: 10px; background: rgba(20, 21, 47, 0.35); color: #f7efd8; font: 400 14px 'Patrick Hand', sans-serif; cursor: pointer; }
-	.chips button.on { border-color: #f7efd8; background: rgba(247, 239, 216, 0.12); }
+	.chips button { padding: 6px 12px; border: 2px solid var(--c, rgba(247, 239, 216, 0.6)); border-radius: 999px; background: rgba(20, 21, 47, 0.35); color: #f7efd8; font: 400 14px 'Patrick Hand', sans-serif; cursor: pointer; }
+	.chips button.on { background: #fffaf6; color: #3f3347; }
 	.search { width: 100%; height: 42px; margin-top: 10px; padding: 0 12px; border: 1.5px solid rgba(247, 239, 216, 0.3); border-radius: 12px; background: rgba(20, 21, 47, 0.5); color: #f7efd8; font: 400 17px 'Patrick Hand', sans-serif; outline: none; }
 	.list { max-height: 300px; overflow-y: auto; list-style: none; margin: 10px 0 0; padding: 0 6px 0 0; }
 	.list li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; font-size: 17px; }
@@ -246,6 +251,6 @@
 	.line input::placeholder { color: rgba(247, 239, 216, 0.4); }
 	.line button { border: 0; background: none; color: #f7efd8; font: 400 15px 'Patrick Hand', sans-serif; letter-spacing: 0.12em; cursor: pointer; }
 	.stars { display: flex; gap: 10px; margin-bottom: 14px; }
-	.stars button { width: 46px; height: 46px; border: 1.5px solid rgba(247, 239, 216, 0.5); border-radius: 10px; background: none; color: #f7efd8; font: 400 18px 'Patrick Hand', sans-serif; cursor: pointer; }
-	.stars button.on { border-color: #8fd3f0; color: #8fd3f0; background: rgba(143, 211, 240, 0.12); }
+	.stars button { width: 46px; height: 46px; border: 2px solid rgba(247, 239, 216, 0.6); border-radius: 50%; background: none; color: #f7efd8; font: 400 18px 'Patrick Hand', sans-serif; cursor: pointer; }
+	.stars button.on { border-color: #3f3347; color: #3f3347; background: #f4b6c2; }
 </style>

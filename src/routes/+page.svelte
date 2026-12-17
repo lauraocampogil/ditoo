@@ -1065,7 +1065,7 @@
 	.said-word { margin: 10px 0 0; font-size: 26px; overflow-wrap: anywhere; }
 	.gain { margin: 8px 0 0; font-size: 21px; letter-spacing: 0.04em; color: #c9953a; animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s both; }
 	/* end page */
-	.endpage { position: absolute; inset: 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
+	.endpage { position: absolute; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
 	.endinner { width: min(100% - 32px, 440px); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 0 48px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 	.endpage .endlogo { width: 120px; margin-bottom: 10px; }
 	.eyebrow { margin: 0; font-size: 14px; letter-spacing: 0.12em; opacity: 0.75; }
