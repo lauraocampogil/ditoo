@@ -13,6 +13,7 @@
 	import { stats, type Saved } from '../game/storage';
 	import { dayNumber } from '../game/daily';
 	import type { Daily, Lang, Result, Tier } from '../game/types';
+	import { track } from '../analytics';
 
 	let {
 		lang,
@@ -86,6 +87,7 @@
 	async function send(kind: 'idea' | 'rating' | 'note', body: string | null, r: number | null) {
 		try {
 			await supabase.rpc('send_feedback', { kind, body, rating: r, day: daily.number, lang });
+			track('feedback_sent', { kind, rating: r, lang });
 		} catch {
 			/* offline */
 		}

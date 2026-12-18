@@ -8,6 +8,7 @@
 	import { suggest } from '../../lib/game/scoring';
 	import { Room, ROUNDS, TIME, randomCode } from '../../lib/group/room.svelte';
 	import type { Lang } from '../../lib/game/types';
+	import { track } from '../../lib/analytics';
 
 	const NAME = 'ditoo:name';
 	let lang = $state<Lang>('es');
@@ -53,6 +54,7 @@
 		localStorage.setItem(NAME, name.trim());
 		const c = host ? randomCode() : code.trim().toUpperCase();
 		if (c.length !== 4) return;
+		track(host ? 'group_created' : 'group_joined', { lang });
 		code = c;
 		const url = new URL(location.href);
 		url.searchParams.set('sala', c);

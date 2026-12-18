@@ -8,17 +8,22 @@
 	import { supabase, getSession, signInWithGoogle } from '../../lib/supabase';
 	import { cachedPlus, checkPlus, payUrl } from '../../lib/plus';
 	import type { Lang } from '../../lib/game/types';
+	import { track, variant } from '../../lib/analytics';
 
 	let lang = $state<Lang>('es');
 	let session = $state<Session | null>(null);
 	let plus = $state(false);
 	let phase = $state<'idle' | 'waiting' | 'thanks' | 'slow'>('idle');
+	/** A/B test `plus-cta`: control = «DESBLOQUEAR · 5 €», `forever` = «PARA SIEMPRE · 5 €». */
+	let cta = $state('control');
 
 	onMount(() => {
 		lang = load().lang ?? detectLang();
 		document.documentElement.lang = lang;
 		plus = cachedPlus();
 		const back = new URLSearchParams(location.search).get('ok') === '1';
+		if (!back) track('plus_viewed', { has_plus: plus, lang });
+		variant('plus-cta').then((v) => (cta = v));
 		(async () => {
 			session = await getSession();
 			plus = await checkPlus();
@@ -31,6 +36,7 @@
 				}
 				phase = plus ? 'thanks' : 'slow';
 			} else if (back && plus) phase = 'thanks';
+			if (back) track(plus ? 'plus_purchased' : 'plus_purchase_slow', { lang, cta });
 		})();
 		const { data } = supabase.auth.onAuthStateChange(async (_e, s) => {
 			session = s;
@@ -62,10 +68,10 @@
 		{:else if phase === 'slow'}
 			<p class="note">{t(lang, 'plus.slow')}</p>
 		{:else if session}
-			<a class="btn pink" href={payUrl(session.user.id, session.user.email)}>{t(lang, 'plus.buy')}</a>
+			<a class="btn pink" href={payUrl(session.user.id, session.user.email)} onclick={() => track('plus_checkout_clicked', { lang, cta })}>{cta === 'forever' ? t(lang, 'plus.buyAlt') : t(lang, 'plus.buy')}</a>
 			<p class="note">{t(lang, 'plus.once')}</p>
 		{:else}
-			<button class="btn pink" onclick={() => signInWithGoogle()}>{t(lang, 'plus.signin')}</button>
+			<button class="btn pink" onclick={() => { track('signin_clicked', { from: 'plus', lang }); signInWithGoogle(); }}>{t(lang, 'plus.signin')}</button>
 			<p class="note">{t(lang, 'plus.signinNote')}</p>
 		{/if}
 	</div>

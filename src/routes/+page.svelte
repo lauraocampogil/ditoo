@@ -20,6 +20,7 @@
 	import { syncPlay, loadLive } from '../lib/sync';
 	import { aiCheck } from '../lib/supabase';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
+	import { track } from '../lib/analytics';
 
 	const K = 6; // px of altitude per point
 	const L = 200; // launch height above the bottom of the screen
@@ -198,6 +199,7 @@
 		i = 0;
 		shownKm = 0;
 		moveCam(0, 0);
+		track('game_started', mode());
 		await ask();
 	}
 
@@ -256,6 +258,7 @@
 					p.answers.push({ w: v.canonical || asked, p: 0.01, alt: [asked] });
 					return submit();
 				}
+				track('answer_rejected', { ...mode(), round: i + 1 });
 				err = t(lang, 'unknownWord', { w: asked });
 				if (saved.settings.clearRejected) answer = '';
 				else inputEl?.select();
@@ -272,6 +275,7 @@
 		clearInterval(timer);
 		const r = score(prompt, force && answer.trim() && isBanned(prompt, answer) ? '' : answer);
 		results = [...results, r];
+		track('answer_given', { ...mode(), round: i + 1, prompt_id: prompt.id, tier: r.tier, pts: r.pts, valid: r.valid, timed_out: !r.answer });
 		saveRun(null);
 		phase = 'fly';
 		fly(r);
@@ -377,6 +381,7 @@
 			save(saved);
 			clearRun();
 			phase = 'end';
+			track('game_completed', { ...mode(), km: Math.round(total * 1000), rank, valid_answers: results.filter((x) => x.valid).length, streak: saved.streak });
 			sfx.fanfare();
 		}
 	}
@@ -397,7 +402,13 @@
 	}
 
 	let copiedText = $state(false);
+	/** What kind of game is on, sent with every game event. */
+	function mode() {
+		return { mode: pack ? 'theme' : testDay ? 'archive' : 'daily', theme: pack?.id ?? null, day: daily?.number ?? null, lang };
+	}
+
 	async function copyText() {
+		track('result_copied', mode());
 		await navigator.clipboard?.writeText(shareText()).catch(() => {});
 		copiedText = true;
 		setTimeout(() => (copiedText = false), 2000);
@@ -405,6 +416,7 @@
 
 	async function share() {
 		if (!daily) return;
+		track('result_shared', mode());
 		const rankTxt = t(lang, `rank.${rank}`);
 		const km = fmt(total * 1000);
 		const link = saved.settings.shareLink;

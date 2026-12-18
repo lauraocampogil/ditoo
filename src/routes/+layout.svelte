@@ -6,6 +6,8 @@
 	import { load } from '../lib/game/storage';
 	import Notice from '../lib/components/Notice.svelte';
 	import { tap, warmSound } from '../lib/sound';
+	import { initAnalytics, identify } from '../lib/analytics';
+	import { getSession } from '../lib/supabase';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -19,6 +21,9 @@
 		};
 		document.addEventListener('click', onTap);
 		warmSound();
+		// Analytics loads once the page is idle, so it never slows the first tap
+		const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1200));
+		idle(() => initAnalytics().then(() => getSession().then((s) => identify(s?.user.id))));
 		// Hand-drawn "boiling" lines: switch the noise seed a few times a second
 		const light = load().settings.light || matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document.documentElement.classList.toggle('light', light);
