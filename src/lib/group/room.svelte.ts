@@ -78,16 +78,53 @@ export class Room {
 
 	constructor(opts: { code: string; host: boolean; name: string; companion: string; lang: Lang; local: boolean }) {
 		this.code = opts.code;
-		this.me = { id: uid(), name: opts.name.slice(0, 16) || 'Ditoo', companion: opts.companion, host: opts.host };
-		this.pool = promptPool(opts.lang);
+		// A refresh keeps the same player (and, for the host, the whole game), so nobody loses points
+		const saved = Room.saved(opts.code);
+		const host = saved ? saved.host : opts.host;
+		this.me = { id: saved?.id ?? uid(), name: opts.name.slice(0, 16) || 'Ditoo', companion: opts.companion, host };
+		this.pool = promptPool(saved?.game?.state.lang ?? opts.lang);
 		const make = opts.local ? localTransport : supabaseTransport;
 		this.t = make(opts.code, (type, payload) => this.onMessage(type, payload));
-		if (opts.host) {
+		if (host && saved?.game) {
+			const g = saved.game;
+			this.state = g.state;
+			this.order = g.order;
+			this.answers = g.answers;
+			this.pending = g.pending;
+			this.roundDeadline = g.roundDeadline; // the clock kept running during the refresh
+			this.revealUntil = g.revealUntil;
+			this.deadline = this.roundDeadline;
+			for (const p of g.state.players) this.lastSeen.set(p.id, Date.now());
+		} else if (host) {
 			this.state = { phase: 'lobby', lang: opts.lang, players: [this.me], scores: { [this.me.id]: 0 }, round: null, reveal: null };
 			this.lastSeen.set(this.me.id, Date.now());
 		}
+		this.save();
 		this.t.send('hello', this.me);
 		this.loop = setInterval(() => this.tick(), 500);
+	}
+
+	private static key(code: string) {
+		return `ditoo:room:${code}`;
+	}
+	/** What this device remembers about a room it is in (kept 3 hours). */
+	static saved(code: string): { id: string; host: boolean; game?: { state: GameState; order: string[]; answers: Record<string, string>; pending: Partial<Round> | null; roundDeadline: number; revealUntil: number; at: number } } | null {
+		try {
+			const v = JSON.parse(localStorage.getItem(Room.key(code)) ?? 'null');
+			return v && Date.now() - (v.at ?? 0) < 3 * 3600 * 1000 ? v : null;
+		} catch {
+			return null;
+		}
+	}
+	private save() {
+		try {
+			const v: Record<string, unknown> = { id: this.me.id, host: this.isHost, at: Date.now() };
+			if (this.isHost && this.state)
+				v.game = { state: $state.snapshot(this.state), order: this.order, answers: this.answers, pending: this.pending, roundDeadline: this.roundDeadline, revealUntil: this.revealUntil, at: Date.now() };
+			localStorage.setItem(Room.key(this.code), JSON.stringify(v));
+		} catch {
+			/* storage full or blocked */
+		}
 	}
 
 	get isHost() {
@@ -129,6 +166,16 @@ export class Room {
 		this.state.round = null;
 		this.state.reveal = null;
 		this.broadcast();
+	}
+
+	/** Leaving on purpose (not a refresh): forget the room on this device. */
+	quit() {
+		try {
+			localStorage.removeItem(Room.key(this.code));
+		} catch {
+			/* ignore */
+		}
+		this.leave();
 	}
 
 	leave() {
@@ -311,6 +358,7 @@ export class Room {
 		if (s.round) s.round.left = Math.max(0, this.roundDeadline - Date.now());
 		this.t.send('state', $state.snapshot(s));
 		this.lastState = Date.now();
+		this.save();
 	}
 
 	private tick() {

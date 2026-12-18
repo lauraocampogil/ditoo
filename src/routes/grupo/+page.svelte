@@ -43,6 +43,9 @@
 		code = (q.get('sala') ?? '').toUpperCase();
 		invited = code.length === 4;
 		local = q.has('local');
+		// Back after a refresh: go straight into the same room as the same player
+		const back = invited ? Room.saved(code) : null;
+		if (back && name.trim()) enter(back.host, code);
 		const id = setInterval(() => (now = Date.now()), 250);
 		return () => {
 			clearInterval(id);
@@ -50,12 +53,12 @@
 		};
 	});
 
-	function enter(host: boolean) {
+	function enter(host: boolean, again?: string) {
 		if (!name.trim()) return;
 		localStorage.setItem(NAME, name.trim());
-		const c = host ? randomCode() : code.trim().toUpperCase();
+		const c = again ?? (host ? randomCode() : code.trim().toUpperCase());
 		if (c.length !== 4) return;
-		track(host ? 'group_created' : 'group_joined', { lang });
+		if (!again) track(host ? 'group_created' : 'group_joined', { lang });
 		code = c;
 		const url = new URL(location.href);
 		url.searchParams.set('sala', c);
