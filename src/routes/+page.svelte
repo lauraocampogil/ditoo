@@ -185,14 +185,10 @@
 		}
 		return SKY[SKY.length - 1][1];
 	}
-	/** Phone bars (Safari, Chrome) take the colours of the page edges: keep them matching the sky. */
-	let edgeTop = $state('#ecc6d6');
-	let edgeBottom = $state('#e8998c');
+	/** Android Chrome colours its top bar with theme-color: keep it matching the sky. */
 	function paintEdges(y: number) {
 		const vh = window.innerHeight;
-		edgeTop = skyAt(y + vh);
-		edgeBottom = y < 60 ? '#e8998c' : skyAt(y);
-		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', edgeTop);
+		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', skyAt(y + vh));
 	}
 	// other pages use the cream background again
 	$effect(() => () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#d6c4e6'));
@@ -511,8 +507,6 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (sheet = null)} />
 
 <main class="game">
-	<div class="edge top" style="background:{edgeTop}" aria-hidden="true"></div>
-	<div class="edge bottom" style="background:{edgeBottom}" aria-hidden="true"></div>
 	<!-- One continuous sky: it gets darker with every question, because you are getting closer to space -->
 	<div class="world" bind:this={worldEl} aria-hidden="true">
 		{#each STARS as s}
@@ -755,8 +749,15 @@
 		--peach: #f6c9a8;
 		--eco: #f2b35b;
 		--ecl: #e8738a;
+		/* The sky fills the whole phone, also behind the browser's see-through bars:
+		   100lvh is the full screen height; buttons stay in the visible part (--under) */
+		--under: calc(100lvh - 100svh);
 		position: fixed;
-		inset: 0;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 100vh;
+		height: 100lvh;
 		overflow: clip;
 		contain: strict;
 		background: #f7e4d8;
@@ -768,16 +769,6 @@
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
-	/* Thin solid strips at the screen edges: the phone's bars copy their colour */
-	.edge {
-		position: fixed;
-		left: 0;
-		right: 0;
-		z-index: 50;
-		pointer-events: none;
-	}
-	.edge.top { top: 0; height: max(2px, env(safe-area-inset-top)); }
-	.edge.bottom { bottom: 0; height: max(2px, env(safe-area-inset-bottom)); }
 	/* Sky: pastel at the ground, darker the higher you climb */
 	.world {
 		position: absolute;
@@ -869,7 +860,7 @@
 		position: absolute;
 		left: 0;
 		right: 0;
-		bottom: 150px;
+		bottom: calc(150px + var(--under, 0px));
 		z-index: 3;
 		display: flex;
 		flex-direction: column;
@@ -877,7 +868,7 @@
 		pointer-events: none;
 		will-change: transform;
 	}
-	.flyer.idle { bottom: 190px; animation: float 3.2s ease-in-out infinite; }
+	.flyer.idle { bottom: calc(190px + var(--under, 0px)); animation: float 3.2s ease-in-out infinite; }
 	.puff {
 		position: absolute;
 		bottom: 4px;
@@ -1044,7 +1035,7 @@
 		position: absolute;
 		left: 16px;
 		right: 16px;
-		bottom: max(22px, env(safe-area-inset-bottom));
+		bottom: calc(var(--under, 0px) + max(22px, env(safe-area-inset-bottom)));
 		z-index: 4;
 		display: flex;
 		justify-content: center;
@@ -1215,7 +1206,7 @@
 	.said-word { margin: 10px 0 0; font-size: 26px; overflow-wrap: anywhere; }
 	.gain { margin: 8px 0 0; font-size: 21px; letter-spacing: 0.04em; color: #c9953a; animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s both; }
 	/* end page */
-	.endpage { position: absolute; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
+	.endpage { position: absolute; inset: 0; z-index: 20; padding-bottom: var(--under, 0px); overflow-y: auto; overscroll-behavior: contain; color: #f7efd8; }
 	.endinner { width: min(100% - 32px, 440px); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 0 48px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 	.endpage .endlogo { width: 120px; margin-bottom: 10px; }
 	.eyebrow { margin: 0; font-size: 14px; letter-spacing: 0.12em; opacity: 0.75; }
