@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { ADS_CLIENT, ADS_SLOTS } from '../money';
 	import { cachedPlus } from '../plus';
+	import { loadAds } from '../ads';
 
 	let { place }: { place: keyof typeof ADS_SLOTS } = $props();
 	let show = $state(false);
@@ -11,14 +12,7 @@
 		const slot = ADS_SLOTS[place];
 		if (!ADS_CLIENT || !slot || cachedPlus()) return;
 		show = true;
-		if (!document.querySelector('script[data-ditoo-ads]')) {
-			const s = document.createElement('script');
-			s.async = true;
-			s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS_CLIENT}`;
-			s.crossOrigin = 'anonymous';
-			s.dataset.ditooAds = '1';
-			document.head.appendChild(s);
-		}
+		loadAds();
 		setTimeout(() => {
 			try {
 				((window as unknown as { adsbygoogle: unknown[] }).adsbygoogle ||= []).push({});
