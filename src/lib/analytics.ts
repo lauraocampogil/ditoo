@@ -53,9 +53,27 @@ export function track(event: string, props: Record<string, unknown> = {}) {
 }
 
 /** Link events to a signed-in player (their Supabase id, never the email). */
-export function identify(userId: string | null | undefined) {
-	if (!userId || !live()) return;
-	initAnalytics().then((p) => p?.identify(userId));
+let identified: Promise<void> = Promise.resolve();
+export function identify(userId: string | null | undefined): Promise<void> {
+	if (!userId || !live()) return Promise.resolve();
+	identified = initAnalytics().then(
+		(p) =>
+			new Promise<void>((resolve) => {
+				if (!p) return resolve();
+				if (p.get_distinct_id() === userId) return resolve();
+				// identify reloads the flags for this player; wait for that reload (max 1.5 s)
+				let sync = true;
+				const t = setTimeout(resolve, 1500);
+				p.onFeatureFlags(() => {
+					if (sync) return;
+					clearTimeout(t);
+					resolve();
+				});
+				sync = false;
+				p.identify(userId);
+			})
+	);
+	return identified;
 }
 
 /**
@@ -65,6 +83,7 @@ export function identify(userId: string | null | undefined) {
 export async function variant(flag: string, fallback = 'control'): Promise<string> {
 	const p = await initAnalytics();
 	if (!p) return fallback;
+	await identified;
 	return new Promise((resolve) => {
 		const done = (v: unknown) => resolve(typeof v === 'string' ? v : fallback);
 		const t = setTimeout(() => done(p.getFeatureFlag(flag)), 1500);

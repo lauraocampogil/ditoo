@@ -8,7 +8,7 @@
 	import { supabase, getSession, signInWithGoogle } from '../../lib/supabase';
 	import { cachedPlus, checkPlus, payUrl } from '../../lib/plus';
 	import type { Lang } from '../../lib/game/types';
-	import { track, variant } from '../../lib/analytics';
+	import { track, variant, identify } from '../../lib/analytics';
 
 	let lang = $state<Lang>('es');
 	let session = $state<Session | null>(null);
@@ -23,9 +23,10 @@
 		plus = cachedPlus();
 		const back = new URLSearchParams(location.search).get('ok') === '1';
 		if (!back) track('plus_viewed', { has_plus: plus, lang });
-		variant('plus-cta').then((v) => (cta = v));
 		(async () => {
 			session = await getSession();
+			// the same player always sees the same button
+			if (session) identify(session.user.id).then(() => variant('plus-cta')).then((v) => (cta = v));
 			plus = await checkPlus();
 			if (back && !plus) {
 				// Stripe's notice can take a few seconds to reach us
