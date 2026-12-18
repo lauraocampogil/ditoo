@@ -5,7 +5,7 @@ with one rare answer on a sticker. Post caption: "¿Cuántos km subes sin esto?"
 Usage:
   npx vite preview --port 4173 &             (the built site, on this computer)
   npx tsx scripts/video/export.ts <day> es > /tmp/day.json
-  python3 scripts/video/daily_carousel.py /tmp/day.json out_dir "18 de diciembre"
+  python3 scripts/video/daily_carousel.py /tmp/day.json out_dir "18 de diciembre" [fandom|marca]
 """
 import json
 import math
@@ -19,6 +19,8 @@ from playwright.sync_api import sync_playwright
 data = json.load(open(sys.argv[1]))
 out = sys.argv[2]
 date = sys.argv[3]
+# "fandom": raw game screens with flat yellow labels (like @krillion.daily); "marca": drawn cover
+STYLE = sys.argv[4] if len(sys.argv) > 4 else "fandom"
 os.makedirs(out, exist_ok=True)
 W, H = 1080, 1920
 INK = (0x3F / 255, 0x33 / 255, 0x47 / 255)
@@ -47,6 +49,8 @@ with sync_playwright() as pw:
         btn = pg.get_by_role("button", name=label, exact=True)
         if btn.count() and btn.first.is_visible():
             btn.first.click()
+    pg.wait_for_timeout(600)
+    pg.screenshot(path=os.path.join(out, "_home.png"))
     pg.get_by_role("button", name="DESPEGAR").first.click()
     for k, p in enumerate(data["prompts"]):
         pg.wait_for_selector("#resp", state="visible", timeout=20000)
@@ -96,33 +100,66 @@ def sticker(cr, s, cx, cy, size=84, fill=(0.98, 0.85, 0.45), tilt=-0.04):
     cr.restore()
 
 
+def label(cr, s, cx, cy, size=78):
+    """Flat yellow label, no outline (fan-account look)."""
+    cr.select_font_face("Fira Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_font_size(size)
+    w = cr.text_extents(s)[4]
+    h = size * 1.45
+    rounded(cr, cx - w / 2 - 34, cy - h / 2, w + 68, h, 14)
+    cr.set_source_rgb(0.96, 0.80, 0.27)
+    cr.fill()
+    cr.move_to(cx - w / 2, cy + size * 0.35)
+    cr.set_source_rgb(0.36, 0.22, 0.12)
+    cr.show_text(s)
+
+
+def fandom_cover():
+    img = cairo.ImageSurface.create_from_png(os.path.join(out, "_home.png"))
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    cr = cairo.Context(surf)
+    cr.save()
+    cr.scale(W / img.get_width(), H / img.get_height())
+    cr.set_source_surface(img, 0, 0)
+    cr.paint()
+    cr.restore()
+    label(cr, "Ditoo del día", W / 2, 1060, 84)
+    label(cr, date, W / 2, 1210, 72)
+    surf.write_to_png(os.path.join(out, "01_portada.png"))
+    os.remove(os.path.join(out, "_home.png"))
+
+
 # 2) cover
-surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
-cr = cairo.Context(surf)
-g = cairo.LinearGradient(0, 0, 0, H)
-for t, c in ((0, (0.84, 0.77, 0.90)), (0.55, (0.93, 0.78, 0.84)), (1, (0.97, 0.89, 0.85))):
-    g.add_color_stop_rgb(t, *c)
-cr.set_source(g)
-cr.paint()
-logo = "/tmp/_carousel_logo.png"
-cairosvg.svg2png(url=os.path.join(HERE, "logo.svg"), write_to=logo, output_width=760)
-L = cairo.ImageSurface.create_from_png(logo)
-cr.set_source_surface(L, (W - L.get_width()) / 2, 620 - L.get_height() / 2)
-cr.paint()
-sticker(cr, "Ditoo del día", W / 2, 360, 92, (0.98, 0.85, 0.45), -0.03)
-sticker(cr, date, W / 2, 1060, 84, (1, 0.98, 0.96), 0.03)
-cr.select_font_face("Patrick Hand")
-cr.set_font_size(58)
-s = "¿Cuántos km subes sin estas?"
-cr.move_to((W - cr.text_extents(s)[4]) / 2, 1330)
-cr.set_source_rgb(*INK)
-cr.show_text(s)
-cr.set_font_size(52)
-s = "playditoo.com"
-cr.move_to((W - cr.text_extents(s)[4]) / 2, 1430)
-cr.set_source_rgba(*INK, 0.7)
-cr.show_text(s)
-surf.write_to_png(os.path.join(out, "01_portada.png"))
+def brand_cover():
+  surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+  cr = cairo.Context(surf)
+  g = cairo.LinearGradient(0, 0, 0, H)
+  for t, c in ((0, (0.84, 0.77, 0.90)), (0.55, (0.93, 0.78, 0.84)), (1, (0.97, 0.89, 0.85))):
+      g.add_color_stop_rgb(t, *c)
+  cr.set_source(g)
+  cr.paint()
+  logo = "/tmp/_carousel_logo.png"
+  cairosvg.svg2png(url=os.path.join(HERE, "logo.svg"), write_to=logo, output_width=760)
+  L = cairo.ImageSurface.create_from_png(logo)
+  cr.set_source_surface(L, (W - L.get_width()) / 2, 620 - L.get_height() / 2)
+  cr.paint()
+  sticker(cr, "Ditoo del día", W / 2, 360, 92, (0.98, 0.85, 0.45), -0.03)
+  sticker(cr, date, W / 2, 1060, 84, (1, 0.98, 0.96), 0.03)
+  cr.select_font_face("Patrick Hand")
+  cr.set_font_size(58)
+  s = "¿Cuántos km subes sin estas?"
+  cr.move_to((W - cr.text_extents(s)[4]) / 2, 1330)
+  cr.set_source_rgb(*INK)
+  cr.show_text(s)
+  cr.set_font_size(52)
+  s = "playditoo.com"
+  cr.move_to((W - cr.text_extents(s)[4]) / 2, 1430)
+  cr.set_source_rgba(*INK, 0.7)
+  cr.show_text(s)
+  surf.write_to_png(os.path.join(out, "01_portada.png"))
+
+
+fandom_cover() if STYLE == 'fandom' else brand_cover()
 
 # 3) question slides with the sticker
 for k, (shot, p) in enumerate(zip(shots, data["prompts"])):
@@ -133,7 +170,10 @@ for k, (shot, p) in enumerate(zip(shots, data["prompts"])):
     cr.set_source_surface(img, 0, 0)
     cr.paint()
     cr = cairo.Context(surf)
-    sticker(cr, pick(p)["w"], W / 2, 1180, 96, (0.98, 0.85, 0.45), -0.04 if k % 2 else 0.04)
+    if STYLE == "fandom":
+        label(cr, pick(p)["w"], W / 2, 1000, 80)
+    else:
+        sticker(cr, pick(p)["w"], W / 2, 1000, 96, (0.98, 0.85, 0.45), -0.04 if k % 2 else 0.04)
     surf.write_to_png(os.path.join(out, f"{k + 2:02d}_pregunta{k + 1}.png"))
     os.remove(shot)
 
