@@ -6,6 +6,7 @@
 	import { t, detectLang } from '../../lib/i18n';
 	import { load } from '../../lib/game/storage';
 	import { suggest } from '../../lib/game/scoring';
+	import { track } from '../../lib/analytics';
 	import { Room, ROUNDS, TIME, randomCode } from '../../lib/group/room.svelte';
 	import type { Lang } from '../../lib/game/types';
 
@@ -58,6 +59,7 @@
 		url.searchParams.set('sala', c);
 		history.replaceState(null, '', url);
 		room = new Room({ code: c, host, name: name.trim(), companion: load().companion, lang, local });
+		track(host ? 'group_room_created' : 'group_room_joined', { via_invite_link: !host && invited, lang });
 	}
 
 	async function send() {
@@ -91,6 +93,7 @@
 		url.searchParams.set('sala', code);
 		try {
 			await navigator.clipboard.writeText(url.toString());
+			track('group_invite_copied', { lang });
 			copied = true;
 			setTimeout(() => (copied = false), 2000);
 		} catch {
@@ -225,7 +228,7 @@
 			</ul>
 			{#if s.phase === 'lobby'}
 				{#if room.isHost}
-					<button class="btn" onclick={() => room?.start()} disabled={s.players.length < 2}>{t(lang, 'g.start')}</button>
+					<button class="btn" onclick={() => { track('group_game_started', { player_count: s.players.length, lang }); room?.start(); }} disabled={s.players.length < 2}>{t(lang, 'g.start')}</button>
 					{#if s.players.length < 2}<p class="note">{t(lang, 'g.needTwo')}</p>{/if}
 				{:else}
 					<p class="note">{t(lang, 'g.waitHost')}</p>

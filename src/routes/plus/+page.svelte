@@ -7,6 +7,7 @@
 	import { load } from '../../lib/game/storage';
 	import { supabase, getSession, signInWithGoogle } from '../../lib/supabase';
 	import { cachedPlus, checkPlus, payUrl } from '../../lib/plus';
+	import { track, log } from '../../lib/analytics';
 	import type { Lang } from '../../lib/game/types';
 
 	let lang = $state<Lang>('es');
@@ -30,7 +31,12 @@
 					plus = await checkPlus();
 				}
 				phase = plus ? 'thanks' : 'slow';
-			} else if (back && plus) phase = 'thanks';
+				if (plus) track('plus_purchased', { confirmed_after_wait: true });
+				else log('warn', 'plus purchase not confirmed after waiting', { waited_seconds: 30 });
+			} else if (back && plus) {
+				phase = 'thanks';
+				track('plus_purchased', { confirmed_after_wait: false });
+			}
 		})();
 		const { data } = supabase.auth.onAuthStateChange(async (_e, s) => {
 			session = s;
@@ -62,10 +68,10 @@
 		{:else if phase === 'slow'}
 			<p class="note">{t(lang, 'plus.slow')}</p>
 		{:else if session}
-			<a class="btn pink" href={payUrl(session.user.id, session.user.email)}>{t(lang, 'plus.buy')}</a>
+			<a class="btn pink" href={payUrl(session.user.id, session.user.email)} onclick={() => track('plus_checkout_started', { lang })}>{t(lang, 'plus.buy')}</a>
 			<p class="note">{t(lang, 'plus.once')}</p>
 		{:else}
-			<button class="btn pink" onclick={() => signInWithGoogle()}>{t(lang, 'plus.signin')}</button>
+			<button class="btn pink" onclick={() => { track('plus_sign_in_clicked', { lang }); signInWithGoogle(); }}>{t(lang, 'plus.signin')}</button>
 			<p class="note">{t(lang, 'plus.signinNote')}</p>
 		{/if}
 	</div>

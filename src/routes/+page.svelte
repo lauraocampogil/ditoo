@@ -19,6 +19,7 @@
 	import { PACKS, packPrompts, type PackDef } from '../lib/data/packs';
 	import { syncPlay, loadLive } from '../lib/sync';
 	import { aiCheck } from '../lib/supabase';
+	import { track, log } from '../lib/analytics';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 
 	const K = 6; // px of altitude per point
@@ -198,6 +199,7 @@
 		i = 0;
 		shownKm = 0;
 		moveCam(0, 0);
+		track('game_started', { mode: pack ? 'theme' : testDay ? 'archive' : 'daily', theme: pack?.id, day_number: daily.number || undefined, lang, plus });
 		await ask();
 	}
 
@@ -272,6 +274,7 @@
 		clearInterval(timer);
 		const r = score(prompt, force && answer.trim() && isBanned(prompt, answer) ? '' : answer);
 		results = [...results, r];
+		track('round_answered', { round: i + 1, points: r.pts, tier: r.tier, valid: r.valid, timed_out: force, prompt_type: prompt.type, mode: pack ? 'theme' : testDay ? 'archive' : 'daily', lang });
 		saveRun(null);
 		phase = 'fly';
 		fly(r);
@@ -376,6 +379,8 @@
 			}
 			save(saved);
 			clearRun();
+			log('info', 'game completed', { mode: pack ? 'theme' : testDay ? 'archive' : 'daily', rounds: results.length, total_points: total, lang });
+			track('game_completed', { mode: pack ? 'theme' : testDay ? 'archive' : 'daily', theme: pack?.id, day_number: daily.number || undefined, total_points: total, rank: rankOf(results), lang, plus });
 			phase = 'end';
 			sfx.fanfare();
 		}
@@ -399,6 +404,7 @@
 	let copiedText = $state(false);
 	async function copyText() {
 		await navigator.clipboard?.writeText(shareText()).catch(() => {});
+		track('result_text_copied', { mode: pack ? 'theme' : 'daily', total_points: total, lang });
 		copiedText = true;
 		setTimeout(() => (copiedText = false), 2000);
 	}
@@ -414,10 +420,12 @@
 			const file = blob ? new File([blob], `ditoo-${daily.number}.png`, { type: 'image/png' }) : null;
 			if (file && navigator.canShare?.({ files: [file] })) {
 				await navigator.share({ files: [file], text });
+				track('result_shared', { method: 'native_image', mode: pack ? 'theme' : 'daily', total_points: total, lang });
 				return;
 			}
 			if (navigator.share && !file) {
 				await navigator.share({ text });
+				track('result_shared', { method: 'native_text', mode: pack ? 'theme' : 'daily', total_points: total, lang });
 				return;
 			}
 			if (file) {
@@ -428,6 +436,7 @@
 				setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 			}
 			await navigator.clipboard?.writeText(text).catch(() => {});
+			track('result_shared', { method: file ? 'download' : 'clipboard', mode: pack ? 'theme' : 'daily', total_points: total, lang });
 			copied = true;
 			setTimeout(() => (copied = false), 2500);
 		} catch {
@@ -670,7 +679,7 @@
 					<Settings {lang} />
 				{:else if sheet === 'lang'}
 					{#each LANGS as l}
-						<button class="item" class:on={l.code === lang} onclick={() => { setLang(l.code); sheet = null; }}>{l.label}</button>
+						<button class="item" class:on={l.code === lang} onclick={() => { if (l.code !== lang) track('language_changed', { from_lang: lang, to_lang: l.code }); setLang(l.code); sheet = null; }}>{l.label}</button>
 					{/each}
 				{:else}
 					<p>{t(lang, 'unlimited.soon')}</p>

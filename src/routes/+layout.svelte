@@ -6,9 +6,30 @@
 	import { load } from '../lib/game/storage';
 	import Notice from '../lib/components/Notice.svelte';
 	import { tap, warmSound } from '../lib/sound';
+	import posthog from 'posthog-js';
+	import { supabase } from '../lib/supabase';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Identify with the Supabase user id (never the email) once a session exists; reset on sign-out.
+	onMount(() => {
+		const { data } = supabase.auth.onAuthStateChange((event, session) => {
+			if (!posthog.__loaded) return;
+			const user = session?.user;
+			if (user?.id && (event === 'INITIAL_SESSION' || event === 'SIGNED_IN')) {
+				if (posthog.get_distinct_id() !== user.id) {
+					posthog.identify(user.id, {
+						email: user.email,
+						name: user.user_metadata?.full_name ?? user.user_metadata?.name
+					});
+				}
+			} else if (event === 'SIGNED_OUT') {
+				posthog.reset();
+			}
+		});
+		return () => data.subscription.unsubscribe();
+	});
 
 	onMount(() => {
 		// soft pop on every button and button-like link
