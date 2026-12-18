@@ -170,10 +170,39 @@
 		}
 	}
 
+	/** Sky colour at a height (px from the ground), same stops as the .world gradient. */
+	const SKY: [number, string][] = [[0, '#f7e4d8'], [380, '#f4d3cf'], [760, '#ecc6d6'], [1100, '#d6c4e6'], [1450, '#b8bde8'], [1850, '#8f98d6'], [2400, '#5f68b0'], [3100, '#3a3f80'], [4000, '#232656'], [5600, '#14152f']];
+	function skyAt(h: number): string {
+		const hex = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+		for (let k = 1; k < SKY.length; k++) {
+			const [h1, c1] = SKY[k];
+			const [h0, c0] = SKY[k - 1];
+			if (h <= h1) {
+				const f = Math.max(0, (h - h0) / (h1 - h0));
+				const a = hex(c0), b = hex(c1);
+				return '#' + a.map((v, n) => Math.round(v + (b[n] - v) * f).toString(16).padStart(2, '0')).join('');
+			}
+		}
+		return SKY[SKY.length - 1][1];
+	}
+	/** Phone bars (Safari, Chrome) take the colours of the page edges: keep them matching the sky. */
+	let edgeTop = $state('#ecc6d6');
+	let edgeBottom = $state('#e8998c');
+	function paintEdges(y: number) {
+		const vh = window.innerHeight;
+		edgeTop = skyAt(y + vh);
+		edgeBottom = y < 60 ? '#e8998c' : skyAt(y);
+		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', edgeTop);
+	}
+	// other pages use the cream background again
+	$effect(() => () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#d6c4e6'));
 	function moveCam(y: number, duration = 0) {
 		if (!worldEl) return;
 		cam = y;
+		const st = { y: Number(gsap.getProperty(worldEl, 'y')) || 0 };
 		gsap.to(worldEl, { y, duration, ease: 'power2.inOut', overwrite: true });
+		gsap.to(st, { y, duration, ease: 'power2.inOut', onUpdate: () => paintEdges(st.y), onComplete: () => paintEdges(y) });
+		if (!duration) paintEdges(y);
 	}
 
 	async function start() {
@@ -231,6 +260,29 @@
 	}
 
 	let checking = $state(false);
+	/** AI verdicts asked while the player is still typing, so pressing Enter feels instant. */
+	const early = new Map<string, Promise<{ ok: boolean | null; canonical?: string }>>();
+	let typingTimer: ReturnType<typeof setTimeout> | undefined;
+	const earlyKey = (text: string, w: string) => `${text}|${w.trim().toLowerCase()}`;
+	function checkEarly(p: NonNullable<typeof prompt>, w: string) {
+		const k = earlyKey(p.text, w);
+		if (!early.has(k)) early.set(k, aiCheck(p.text, w.trim(), lang));
+		return early.get(k)!;
+	}
+	function onType() {
+		err = '';
+		hint = null;
+		clearTimeout(typingTimer);
+		const p = prompt;
+		const w = answer.trim();
+		if (!p || phase !== 'ask' || w.length < 3) return;
+		// Only words that the lists can't answer, after a short pause in typing
+		typingTimer = setTimeout(() => {
+			if (prompt !== p || answer.trim() !== w) return;
+			if (findAnswer(p, w) || isBanned(p, w) || suggest(p, w)) return;
+			checkEarly(p, w);
+		}, 450);
+	}
 	$effect(() => {
 		if (err) sfx.wrong();
 	});
@@ -251,7 +303,8 @@
 				const asked = answer.trim();
 				const p = prompt;
 				checking = true;
-				const v = await aiCheck(p.text, asked, lang);
+				const v = await checkEarly(p, asked);
+				if (v.ok === null) early.delete(earlyKey(p.text, asked));
 				checking = false;
 				if (phase !== 'ask' || prompt !== p) return;
 				if (v.ok) {
@@ -458,6 +511,8 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (sheet = null)} />
 
 <main class="game">
+	<div class="edge top" style="background:{edgeTop}" aria-hidden="true"></div>
+	<div class="edge bottom" style="background:{edgeBottom}" aria-hidden="true"></div>
 	<!-- One continuous sky: it gets darker with every question, because you are getting closer to space -->
 	<div class="world" bind:this={worldEl} aria-hidden="true">
 		{#each STARS as s}
@@ -542,7 +597,7 @@
 			<h2>{prompt.text}</h2>
 			<form class="field" onsubmit={(e) => { e.preventDefault(); submit(); }}>
 				<label for="resp" class="sr">{prompt.text}</label>
-				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={() => { err = ''; hint = null; }} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
+				<input id="resp" bind:this={inputEl} bind:value={answer} oninput={onType} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
 				<button type="submit" class="go" disabled={checking}>{checking ? '…' : t(lang, 'launch')}</button>
 			</form>
 			<div class="timer" class:low={time <= 5} aria-label="{time} {t(lang, 'secs')}">
@@ -704,7 +759,7 @@
 		inset: 0;
 		overflow: clip;
 		contain: strict;
-		background: #2b2850;
+		background: #f7e4d8;
 		font-family: 'Patrick Hand', 'Comic Sans MS', system-ui, sans-serif;
 		color: var(--ink);
 	}
@@ -713,6 +768,16 @@
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
+	/* Thin solid strips at the screen edges: the phone's bars copy their colour */
+	.edge {
+		position: fixed;
+		left: 0;
+		right: 0;
+		z-index: 50;
+		pointer-events: none;
+	}
+	.edge.top { top: 0; height: max(2px, env(safe-area-inset-top)); }
+	.edge.bottom { bottom: 0; height: max(2px, env(safe-area-inset-bottom)); }
 	/* Sky: pastel at the ground, darker the higher you climb */
 	.world {
 		position: absolute;

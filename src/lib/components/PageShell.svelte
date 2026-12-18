@@ -2,6 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import { link } from '../nav';
 	import Logo from './Logo.svelte';
+	import { onMount } from 'svelte';
+	// the phone's top bar takes the colour of the sky at the top of these pages
+	onMount(() => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#d6c4e6'));
 	import { t } from '../i18n';
 	import { NOTICE } from '../legal';
 	import type { Lang } from '../game/types';

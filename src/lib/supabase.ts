@@ -33,7 +33,7 @@ const ANON_JWT =
 export async function aiCheck(prompt: string, word: string, lang: string): Promise<{ ok: boolean | null; canonical?: string }> {
 	try {
 		const ctrl = new AbortController();
-		const timer = setTimeout(() => ctrl.abort(), 5000);
+		const timer = setTimeout(() => ctrl.abort(), 3000);
 		const res = await fetch(`${SUPABASE_URL}/functions/v1/check-answer`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ANON_JWT}`, apikey: ANON_JWT },
