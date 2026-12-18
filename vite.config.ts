@@ -10,6 +10,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	// PUBLIC_ variables (the PostHog token and host) are exposed to the browser through import.meta.env
+	envPrefix: ['VITE_', 'PUBLIC_'],
 	plugins: [
 		sveltekit({
 			compilerOptions: {
@@ -19,6 +21,8 @@ export default defineConfig({
 			},
 
 			adapter: adapter(),
+			// Required for PostHog session replay to work correctly
+			paths: { relative: false },
 			...(process.env.STATIC ? { appDir: 'app' } : {})
 		})
 	]

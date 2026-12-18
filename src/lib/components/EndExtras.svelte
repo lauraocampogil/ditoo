@@ -5,6 +5,7 @@
 	import { link } from '../nav';
 	import { t } from '../i18n';
 	import { supabase } from '../supabase';
+	import { track, log } from '../analytics';
 	import { NOTICE } from '../legal';
 	import AdSlot from './AdSlot.svelte';
 	import { SHOP_URL, BUSINESS_MAIL } from '../money';
@@ -84,10 +85,13 @@
 	let note = $state('');
 	let noteSent = $state(false);
 	async function send(kind: 'idea' | 'rating' | 'note', body: string | null, r: number | null) {
+		// only the kind and rating are captured, never the free text
+		track('feedback_submitted', { kind, rating: r ?? undefined, day_number: daily.number, lang });
 		try {
 			await supabase.rpc('send_feedback', { kind, body, rating: r, day: daily.number, lang });
 		} catch {
 			/* offline */
+			log('warn', 'feedback could not be sent', { kind, lang });
 		}
 	}
 </script>
@@ -124,7 +128,7 @@
 <AdSlot place="end" />
 
 {#if SHOP_URL}
-	<a class="promo shop" href={SHOP_URL} target="_blank" rel="noopener">
+	<a class="promo shop" href={SHOP_URL} target="_blank" rel="noopener" onclick={() => track('shop_link_clicked', { placement: 'end_screen', lang })}>
 		<span class="tag">{t(lang, 'end.shopTag')}</span>
 		<div class="ptext"><h3>{t(lang, 'end.shopTitle')}</h3><p>{t(lang, 'end.shopSub')}</p></div>
 	</a>
