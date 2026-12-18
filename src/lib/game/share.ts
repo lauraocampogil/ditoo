@@ -16,5 +16,5 @@ export function shareText(lang: Lang, day: number, results: Result[]): string {
 	const total = results.reduce((s, r) => s + r.pts, 0);
 	const line = results.map((r) => EMOJI[r.tier]).join('');
 	const rank = t(lang, `rank.${rankOf(results)}`);
-	return `Ditoo #${day} · ${rank}\n${line} ${total}\nditoo.io`;
+	return `Ditoo #${day} · ${rank}\n${line} ${total}\nplayditoo.com`;
 }

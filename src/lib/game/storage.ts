@@ -21,7 +21,7 @@ export interface Settings {
 	corrections: boolean;
 	/** Empty the answer box after an answer Ditoo doesn't know. */
 	clearRejected: boolean;
-	/** Add the ditoo.io link under shared results. */
+	/** Add the playditoo.com link under shared results. */
 	shareLink: boolean;
 	/** Sounds on. */
 	sound: boolean;

@@ -150,7 +150,7 @@ export async function shareImage(o: { day: number; label: string; link: boolean;
 	g.fillText(o.invite, W / 2, 1245);
 	if (o.link) {
 		g.font = font(52);
-		g.fillText('ditoo.io', W / 2, 1310);
+		g.fillText('playditoo.com', W / 2, 1310);
 	}
 	return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
 }

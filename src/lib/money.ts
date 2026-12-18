@@ -6,4 +6,4 @@ export const ADS_SLOTS = { end: '', themes: '' };
 /** Merch shop (e.g. Fourthwall). Empty = no shop link. */
 export const SHOP_URL = '';
 /** Brands that want a sponsored theme or day write here. */
-export const BUSINESS_MAIL = 'ditoostudio@gmail.com';
+export const BUSINESS_MAIL = 'hello@playditoo.com';

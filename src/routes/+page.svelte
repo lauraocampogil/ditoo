@@ -393,7 +393,7 @@
 		const rankTxt = t(lang, `rank.${rank}`);
 		const km = fmt(total * 1000);
 		const head = pack ? `Ditoo · ${pack.name[lang]} · ${km} km · ${rankTxt}` : t(lang, 'shareLine', { n: daily.number, km, rank: rankTxt });
-		return `${head}\n${t(lang, 'shareInvite')}${saved.settings.shareLink ? ' · ditoo.io' : ''}`;
+		return `${head}\n${t(lang, 'shareInvite')}${saved.settings.shareLink ? ' · playditoo.com' : ''}`;
 	}
 
 	let copiedText = $state(false);
