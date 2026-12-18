@@ -107,10 +107,10 @@ export class Room {
 	private static key(code: string) {
 		return `ditoo:room:${code}`;
 	}
-	/** What this device remembers about a room it is in (kept 3 hours). */
+	/** What this tab remembers about a room it is in (survives a refresh, kept 3 hours). */
 	static saved(code: string): { id: string; host: boolean; game?: { state: GameState; order: string[]; answers: Record<string, string>; pending: Partial<Round> | null; roundDeadline: number; revealUntil: number; at: number } } | null {
 		try {
-			const v = JSON.parse(localStorage.getItem(Room.key(code)) ?? 'null');
+			const v = JSON.parse(sessionStorage.getItem(Room.key(code)) ?? 'null');
 			return v && Date.now() - (v.at ?? 0) < 3 * 3600 * 1000 ? v : null;
 		} catch {
 			return null;
@@ -121,7 +121,7 @@ export class Room {
 			const v: Record<string, unknown> = { id: this.me.id, host: this.isHost, at: Date.now() };
 			if (this.isHost && this.state)
 				v.game = { state: $state.snapshot(this.state), order: this.order, answers: this.answers, pending: this.pending, roundDeadline: this.roundDeadline, revealUntil: this.revealUntil, at: Date.now() };
-			localStorage.setItem(Room.key(this.code), JSON.stringify(v));
+			sessionStorage.setItem(Room.key(this.code), JSON.stringify(v));
 		} catch {
 			/* storage full or blocked */
 		}
@@ -171,7 +171,7 @@ export class Room {
 	/** Leaving on purpose (not a refresh): forget the room on this device. */
 	quit() {
 		try {
-			localStorage.removeItem(Room.key(this.code));
+			sessionStorage.removeItem(Room.key(this.code));
 		} catch {
 			/* ignore */
 		}
