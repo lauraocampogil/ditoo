@@ -117,9 +117,11 @@
 				pack = wantPack;
 				testDay = wantPack ? null : wantDay;
 			};
-			const fast = cachedPlus() && !(wantDay && wantDay > dayNumber());
+			// the video maker runs the build on this computer only (never on the real site)
+			const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+			const fast = local || (cachedPlus() && !(wantDay && wantDay > dayNumber()));
 			if (fast) open();
-			Promise.all([checkPlus(), isOwner()]).then(([paid, owner]) => {
+			if (!local) Promise.all([checkPlus(), isOwner()]).then(([paid, owner]) => {
 				// future days only for the owner; past days and themes with Ditoo+
 				const ok = owner || (paid && !(wantDay && wantDay > dayNumber()));
 				if (!ok) location.replace(link('/plus/'));
