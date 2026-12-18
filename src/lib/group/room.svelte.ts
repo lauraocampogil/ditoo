@@ -4,6 +4,7 @@ import { PACKS, packAllPrompts } from '../data/packs';
 import { findAnswer, isBanned, norm, score } from '../game/scoring';
 import type { Lang, PlanetType, Prompt } from '../game/types';
 import { localTransport, supabaseTransport, type Transport } from './transport';
+import { aiCheck } from '../supabase';
 
 export const ROUNDS = 5;
 export const TIME = 25;
@@ -178,11 +179,23 @@ export class Room {
 		this.broadcast();
 	}
 
-	private receiveAnswer(m: { id: string; n: number; attempt: number; word: string }) {
-		const s = this.state;
-		const r = s?.round;
-		const p = this.prompt();
-		if (!s || !r || !p || s.phase !== 'ask' || m.n !== r.n || m.attempt !== r.attempt || !r.active.includes(m.id) || r.answered.includes(m.id)) return;
+	private async receiveAnswer(m: { id: string; n: number; attempt: number; word: string }) {
+		const valid = () => {
+			const s = this.state;
+			const r = s?.round;
+			return !!s && !!r && s.phase === 'ask' && m.n === r.n && m.attempt === r.attempt && r.active.includes(m.id) && !r.answered.includes(m.id);
+		};
+		let p = this.prompt();
+		if (!valid() || !p) return;
+		// A real answer missing from the lists: ask the AI (the same check as solo, cached for everyone)
+		if (!findAnswer(p, m.word) && !isBanned(p, m.word)) {
+			const v = await aiCheck(p.text, m.word.trim(), this.state!.lang);
+			p = this.prompt();
+			if (!valid() || !p) return;
+			if (v.ok && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: 0.01, alt: [m.word.trim()] });
+		}
+		const s = this.state!;
+		const r = s.round!;
 		const hit = findAnswer(p, m.word);
 		const banned = isBanned(p, m.word) || (hit && r.banned.some((b) => norm(b) === norm(hit.w)));
 		if (!hit || banned) {

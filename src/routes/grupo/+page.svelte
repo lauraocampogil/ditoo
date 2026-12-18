@@ -6,6 +6,7 @@
 	import { t, detectLang } from '../../lib/i18n';
 	import { load } from '../../lib/game/storage';
 	import { suggest } from '../../lib/game/scoring';
+	import { aiCheck } from '../../lib/supabase';
 	import { Room, ROUNDS, TIME, randomCode } from '../../lib/group/room.svelte';
 	import type { Lang } from '../../lib/game/types';
 	import { track } from '../../lib/analytics';
@@ -74,11 +75,40 @@
 		if (c === 'unknown') {
 			const p = room.prompt();
 			hint = p ? suggest(p, word) : null;
-			if (!hint) msg = t(lang, 'unknownWord', { w: word.trim() });
-			return;
+			if (hint) return;
+			// Not in the lists: the AI check decides (usually already asked while typing)
+			const asked = word.trim();
+			const v = p ? await early(p.text, asked) : { ok: null };
+			if (room.prompt() !== p || word.trim() !== asked) return;
+			if (!v.ok) {
+				if (v.ok === null) checks.delete(`${p?.text}|${asked.toLowerCase()}`);
+				msg = t(lang, 'unknownWord', { w: asked });
+				return;
+			}
 		}
 		room.answer(word.trim());
 		word = '';
+	}
+
+	/** AI verdicts asked while the player types, so sending feels instant. */
+	const checks = new Map<string, Promise<{ ok: boolean | null; canonical?: string }>>();
+	let typing: ReturnType<typeof setTimeout> | undefined;
+	function early(text: string, w: string) {
+		const k = `${text}|${w.toLowerCase()}`;
+		if (!checks.has(k)) checks.set(k, aiCheck(text, w, lang));
+		return checks.get(k)!;
+	}
+	function onType() {
+		msg = '';
+		hint = null;
+		clearTimeout(typing);
+		const w = word.trim();
+		if (!room || w.length < 3) return;
+		typing = setTimeout(() => {
+			const p = room?.prompt();
+			if (!p || word.trim() !== w || room?.check(w) !== 'unknown' || suggest(p, w)) return;
+			early(p.text, w);
+		}, 450);
 	}
 
 	function useHint() {
@@ -161,7 +191,7 @@
 				{#if r.banned.length}<p class="note">{t(lang, 'g.banned', { w: r.banned.join(', ') })}</p>{/if}
 				{#if myTurn}
 					<form class="field" onsubmit={(e) => { e.preventDefault(); send(); }}>
-						<input bind:this={inputEl} bind:value={word} oninput={() => { msg = ''; hint = null; }} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" />
+						<input bind:this={inputEl} bind:value={word} oninput={onType} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" />
 						<button class="btn" type="submit">{t(lang, 'g.send')}</button>
 					</form>
 					{#if hint}<button class="sugg" onclick={useHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>{/if}
