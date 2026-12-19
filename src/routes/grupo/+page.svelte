@@ -27,6 +27,7 @@
 	let now = $state(Date.now());
 	let inputEl: HTMLInputElement | undefined = $state();
 	let nameEl: HTMLInputElement | undefined = $state();
+	let joinNameEl: HTMLInputElement | undefined = $state();
 	let openRooms = $state<{ code: string; name: string; players: number }[]>([]);
 
 	const s = $derived(room?.state ?? null);
@@ -92,6 +93,12 @@
 
 	function joinOpen(c: string) {
 		code = c;
+		// no name yet: ask for it in the join card, with the code already filled in
+		if (!name.trim()) {
+			document.getElementById('unirse')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			setTimeout(() => joinNameEl?.focus(), 350);
+			return;
+		}
 		enter(false);
 	}
 
@@ -265,21 +272,20 @@
 			</section>
 		{:else}
 			<section class="card">
-				<label class="lbl" for="nm">{t(lang, 'g.yourName')}</label>
-				<input id="nm" class="text" bind:this={nameEl} bind:value={name} maxlength="16" placeholder={t(lang, 'g.namePh')} />
-			</section>
-			<section class="card">
 				<h2>{t(lang, 'g.createTitle')}</h2>
 				<label class="lbl" for="gn">{t(lang, 'g.groupName')}</label>
 				<input id="gn" class="text" bind:value={groupName} maxlength="24" placeholder={t(lang, 'g.groupNamePh')} />
+				<label class="lbl" for="nm">{t(lang, 'g.yourName')}</label>
+				<input id="nm" class="text" bind:this={nameEl} bind:value={name} maxlength="16" placeholder={t(lang, 'g.namePh')} />
 				<button class="btn wide" onclick={() => enter(true)} disabled={!name.trim()}>{t(lang, 'g.create')}</button>
 			</section>
-			<section class="card">
+			<section class="card" id="unirse">
 				<h2>{t(lang, 'g.joinTitle')}</h2>
-				<form class="join" onsubmit={(e) => { e.preventDefault(); enter(false); }}>
-					<input class="text code" bind:value={code} maxlength="4" placeholder={t(lang, 'g.codePh')} autocapitalize="characters" />
-					<button class="btn soft" type="submit" disabled={code.trim().length !== 4}>{t(lang, 'g.join')}</button>
-				</form>
+				<label class="lbl" for="cd">{t(lang, 'g.codeLabel')}</label>
+				<input id="cd" class="text code" bind:value={code} maxlength="4" placeholder={t(lang, 'g.codePh')} autocapitalize="characters" />
+				<label class="lbl" for="nm2">{t(lang, 'g.yourName')}</label>
+				<input id="nm2" class="text" bind:this={joinNameEl} bind:value={name} maxlength="16" placeholder={t(lang, 'g.namePh')} />
+				<button class="btn soft wide" onclick={() => enter(false)} disabled={code.trim().length !== 4 || !name.trim()}>{t(lang, 'g.join')}</button>
 			</section>
 			<h3 class="sect">{t(lang, 'g.openRooms')}</h3>
 			{#if openRooms.length}
@@ -322,10 +328,17 @@
 					<button class="btn soft" onclick={() => copy(code, 'code')}>{copied === 'code' ? '✓' : t(lang, 'g.copyCode')}</button>
 				</div>
 				{#if room.isHost}
-					<label class="toggle">
-						<input type="checkbox" checked={s.open} onchange={(e) => room?.setOpen((e.currentTarget as HTMLInputElement).checked)} />
-						<span class="sw"></span>{t(lang, 'g.openToggle')}
-					</label>
+					<!-- private or open: two clear choices instead of a switch -->
+					<div class="privacy" role="radiogroup">
+						<button role="radio" aria-checked={!s.open} class:on={!s.open} onclick={() => room?.setOpen(false)}>
+							<span class="pi">🔒</span><b>{t(lang, 'g.private')}</b><small>{t(lang, 'g.privateSub')}</small>
+						</button>
+						<button role="radio" aria-checked={s.open} class:on={s.open} onclick={() => room?.setOpen(true)}>
+							<span class="pi">🌍</span><b>{t(lang, 'g.public')}</b><small>{t(lang, 'g.publicSub')}</small>
+						</button>
+					</div>
+				{:else}
+					<p class="tiny vis">{s.open ? '🌍 ' + t(lang, 'g.public') : '🔒 ' + t(lang, 'g.private')}</p>
 				{/if}
 			</section>
 			<h3 class="sect">{t(lang, 'g.players', { n: s.players.length })}</h3>
@@ -415,9 +428,6 @@
 <style>
 	.lbl { display: block; margin: 14px 0 6px; font-size: 16px; color: #8a6f8f; }
 	.card h2 + .lbl { margin-top: 10px; }
-	.join { display: flex; align-items: stretch; gap: 8px; margin-top: 12px; }
-	.join .text, .join .btn { height: 54px; margin: 0; box-sizing: border-box; }
-	.join .btn { padding-top: 0; padding-bottom: 0; }
 	.wide { width: 100%; margin-top: 16px; }
 	.code { width: 120px !important; text-align: center; letter-spacing: 0.2em; text-transform: uppercase; }
 	.tiny { margin: 0 !important; font-size: 13px !important; letter-spacing: 0.12em; color: #8a6f8f !important; }
@@ -450,12 +460,14 @@
 	.tiles { display: flex; justify-content: center; gap: 8px; margin: 10px auto 0; padding: 0; border: 0; background: none; cursor: pointer; }
 	.tiles span { display: grid; place-items: center; width: 58px; height: 68px; border: 2.5px solid #3f3347; border-radius: 16px; background: #fff; font-size: 40px; color: #3f3347; box-shadow: 0 4px 0 rgba(63, 51, 71, 0.2); }
 	.row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-	.toggle { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; font-size: 16px; color: #3f3347; cursor: pointer; }
-	.toggle input { position: absolute; opacity: 0; }
-	.sw { position: relative; width: 46px; height: 26px; border: 2px solid #3f3347; border-radius: 99px; background: #fff; transition: background 0.2s; }
-	.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #3f3347; transition: transform 0.2s; }
-	.toggle input:checked + .sw { background: #9fd49c; }
-	.toggle input:checked + .sw::after { transform: translateX(20px); }
+	.privacy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+	.privacy button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border: 2.5px solid rgba(63, 51, 71, 0.25); border-radius: 18px; background: #fff; color: #8a6f8f; font: 400 16px 'Patrick Hand', sans-serif; cursor: pointer; transition: all 0.15s; }
+	.privacy button.on { border-color: #3f3347; background: #fbe3b0; color: #3f3347; box-shadow: 0 4px 0 rgba(63, 51, 71, 0.25); transform: translateY(-2px); }
+	.privacy button:last-child.on { background: #c9ecc6; }
+	.privacy .pi { font-size: 26px; }
+	.privacy b { font-weight: 400; font-size: 19px; }
+	.privacy small { font-size: 13px; line-height: 1.2; }
+	.vis { margin-top: 12px !important; }
 	.go { font-size: 20px !important; }
 
 	/* round */
