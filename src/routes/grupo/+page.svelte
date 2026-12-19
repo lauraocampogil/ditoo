@@ -27,7 +27,6 @@
 	let now = $state(Date.now());
 	let inputEl: HTMLInputElement | undefined = $state();
 	let nameEl: HTMLInputElement | undefined = $state();
-	let joinNameEl: HTMLInputElement | undefined = $state();
 	let openRooms = $state<{ code: string; name: string; players: number }[]>([]);
 
 	const s = $derived(room?.state ?? null);
@@ -93,10 +92,10 @@
 
 	function joinOpen(c: string) {
 		code = c;
-		// no name yet: ask for it in the join card, with the code already filled in
+		// no name yet: ask for it first
 		if (!name.trim()) {
-			document.getElementById('unirse')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			setTimeout(() => joinNameEl?.focus(), 350);
+			nameEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			setTimeout(() => nameEl?.focus(), 350);
 			return;
 		}
 		enter(false);
@@ -278,14 +277,6 @@
 				<label class="lbl" for="nm">{t(lang, 'g.yourName')}</label>
 				<input id="nm" class="text" bind:this={nameEl} bind:value={name} maxlength="16" placeholder={t(lang, 'g.namePh')} />
 				<button class="btn wide" onclick={() => enter(true)} disabled={!name.trim()}>{t(lang, 'g.create')}</button>
-			</section>
-			<section class="card" id="unirse">
-				<h2>{t(lang, 'g.joinTitle')}</h2>
-				<label class="lbl" for="cd">{t(lang, 'g.codeLabel')}</label>
-				<input id="cd" class="text code" bind:value={code} maxlength="4" placeholder={t(lang, 'g.codePh')} autocapitalize="characters" />
-				<label class="lbl" for="nm2">{t(lang, 'g.yourName')}</label>
-				<input id="nm2" class="text" bind:this={joinNameEl} bind:value={name} maxlength="16" placeholder={t(lang, 'g.namePh')} />
-				<button class="btn soft wide" onclick={() => enter(false)} disabled={code.trim().length !== 4 || !name.trim()}>{t(lang, 'g.join')}</button>
 			</section>
 			<h3 class="sect">{t(lang, 'g.openRooms')}</h3>
 			{#if openRooms.length}
