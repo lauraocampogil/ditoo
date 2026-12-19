@@ -17,7 +17,7 @@
 	import Settings from '../lib/components/Settings.svelte';
 	import { link } from '../lib/nav';
 	import { PACKS, packPrompts, type PackDef } from '../lib/data/packs';
-	import { syncPlay, loadLive } from '../lib/sync';
+	import { syncPlay, loadLive, mergeStreak } from '../lib/sync';
 	import { aiCheck } from '../lib/supabase';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 	import { track } from '../lib/analytics';
@@ -105,6 +105,13 @@
 	onMount(() => {
 		setTimeout(loadKnownWords, 300);
 		saved = load();
+		// signed in: the streak counts the days played on every device
+		mergeStreak(saved).then((m) => {
+			if (m) {
+				saved = m;
+				save(m);
+			}
+		});
 		plus = cachedPlus();
 		checkPlus().then((v) => (plus = v));
 		const q = new URLSearchParams(location.search);

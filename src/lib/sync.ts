@@ -1,5 +1,6 @@
 import { supabase, getSession } from './supabase';
 import type { Lang, Prompt, Result } from './game/types';
+import type { Saved } from './game/storage';
 
 /** Save a finished game to the player's account (when signed in) and count its answers anonymously. */
 export async function syncPlay(kind: string, lang: Lang, day: number, results: Result[]): Promise<void> {
@@ -32,5 +33,39 @@ export async function loadLive(prompts: Prompt[]): Promise<void> {
 		}
 	} catch {
 		/* offline: keep our estimates */
+	}
+}
+
+/**
+ * Streak across devices: when signed in, the days played on any device count.
+ * Local streak days not yet in the account are uploaded, then the streak is recomputed from all of them.
+ */
+export async function mergeStreak(s: Saved): Promise<Saved | null> {
+	try {
+		const session = await getSession();
+		if (!session) return null;
+		const { data } = await supabase.from('plays').select('day').eq('kind', 'daily').eq('user_id', session.user.id).limit(1000);
+		const remote = new Set(((data as { day: number }[] | null) ?? []).map((r) => r.day));
+		const local: number[] = [];
+		for (let d = s.lastDay - s.streak + 1; s.streak > 0 && d <= s.lastDay; d++) local.push(d);
+		// upload the local streak days the account doesn't know yet
+		for (const d of local) {
+			if (remote.has(d)) continue;
+			const key = Object.keys(s.days).find((k) => k.endsWith(`-${d}`));
+			const results = key ? s.days[key] : null;
+			if (!results) continue;
+			const total = results.reduce((a, r) => a + r.pts, 0);
+			await supabase.from('plays').insert({ user_id: session.user.id, kind: 'daily', lang: key!.split('-')[0], day: d, total, results });
+			remote.add(d);
+		}
+		const all = new Set([...remote, ...local]);
+		const last = Math.max(0, ...all);
+		let streak = 0;
+		while (all.has(last - streak)) streak++;
+		if (last === s.lastDay && streak === s.streak) return null;
+		if (last < s.lastDay) return null;
+		return { ...s, lastDay: last, streak, best: Math.max(s.best, streak) };
+	} catch {
+		return null;
 	}
 }

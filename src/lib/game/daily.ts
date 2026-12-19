@@ -32,8 +32,17 @@ const FIRST_DAYS = 1 + DAYS.length;
 /** How many different days exist. After that everything cycles from day 1. */
 export const TOTAL_DAYS = FIRST_DAYS + POOL_DAYS.length;
 
+/** Days 1–4 already happened; from day 5 the richer Krillion-style days come first, the simple ones after. */
+const PLAYED = 4;
+function dayIndex(n: number): number {
+	const k = (n - 1) % TOTAL_DAYS;
+	if (k < PLAYED) return k;
+	if (k - PLAYED < POOL_DAYS.length) return FIRST_DAYS + (k - PLAYED);
+	return PLAYED + (k - PLAYED - POOL_DAYS.length);
+}
+
 function promptsFor(lang: Lang, n: number) {
-	const idx = (n - 1) % TOTAL_DAYS;
+	const idx = dayIndex(n);
 	if (idx === 0) return parseDay(BANK[lang][0], lang, n, EXTRA[lang], EXTRA_SHARE);
 	if (idx < FIRST_DAYS) return dayPrompts(DAYS[idx - 1], n, lang);
 	return poolPrompts(idx - FIRST_DAYS, lang);
