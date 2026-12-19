@@ -123,7 +123,7 @@
 	<div class="pfoot"><span>{t(lang, 'end.groupMeta')}</span><span class="act pink">{t(lang, 'end.groupBtn')}</span></div>
 </a>
 
-<AdSlot place="end" />
+<AdSlot place="end" {lang} />
 
 {#if SHOP_URL}
 	<a class="promo shop" href={SHOP_URL} target="_blank" rel="noopener">

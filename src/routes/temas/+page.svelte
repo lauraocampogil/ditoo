@@ -38,7 +38,7 @@
 			<span class="btn" class:pink={!plus}>{!plus ? t(lang, 'plus.locked') : done ? t(lang, 'themes.again') : t(lang, 'themes.play')} →</span>
 		</a>
 	{/each}
-	<AdSlot place="themes" />
+	<AdSlot place="themes" {lang} />
 </PageShell>
 
 <style>
