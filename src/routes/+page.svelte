@@ -134,14 +134,25 @@
 		setLang(saved.lang ?? detectLang());
 		// a mission left half-way (refresh, closed tab) goes straight back to where it was
 		if (readRun()) start();
+		// Midnight: the new mission appears by itself (no refresh needed), unless a game is being played
+		const today = dayNumber();
+		const newDay = () => {
+			if (dayNumber() !== today && !testDay && !pack && (phase === 'home' || phase === 'end')) location.reload();
+		};
+		const onVisible = () => document.visibilityState === 'visible' && newDay();
+		document.addEventListener('visibilitychange', onVisible);
 		const tickCd = () => {
+			newDay();
 			const ms = msToNext();
 			const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4), s = Math.floor((ms % 6e4) / 1000);
 			countdown = [h, m, s].map((x) => String(x).padStart(2, '0')).join(':');
 		};
 		tickCd();
 		const cd = setInterval(tickCd, 1000);
-		return () => clearInterval(cd);
+		return () => {
+			clearInterval(cd);
+			document.removeEventListener('visibilitychange', onVisible);
+		};
 	});
 
 	// The game in progress is kept on the device, so a refresh can't restart a prompt or give more time.
@@ -636,9 +647,10 @@
 		</section>
 		<div class="bottom col">
 			<button class="play" onclick={start}>{playedToday ? t(lang, 'played') : t(lang, 'play')}</button>
+			<!-- group mode: a real button, not a tiny link -->
+			<a class="groupbtn" href={link('/grupo/')}><span class="gb-balls" aria-hidden="true"><i></i><i></i><i></i></span>{t(lang, 'group')}</a>
 			<nav class="links">
 				<button onclick={() => (sheet = 'how')}>{t(lang, 'how')}</button>
-				<a href={link('/grupo/')}>{t(lang, 'group')}</a>
 				<a href={link('/temas/')}>{t(lang, 'nav.themes').toUpperCase()}</a>
 				<a href={link('/mi/')}>{t(lang, 'nav.mine').toUpperCase()}</a>
 			</nav>
@@ -1063,6 +1075,12 @@
 		transition: transform 0.12s, box-shadow 0.12s;
 	}
 	.play:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); }
+	.groupbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: min(100%, 280px); height: 50px; margin-top: -2px; border: 2.5px solid var(--ink); border-radius: 999px; background: #f4b6c2; color: var(--ink); font-size: 15px; letter-spacing: 0.05em; text-decoration: none; box-shadow: 0 4px 0 rgba(63, 51, 71, 0.25); }
+	.groupbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(63, 51, 71, 0.25); }
+	.gb-balls { display: inline-flex; }
+	.gb-balls i { width: 13px; height: 15px; margin-left: -4px; border: 2px solid var(--ink); border-radius: 50% 50% 45% 45%; background: #f6c9a8; }
+	.gb-balls i:nth-child(2) { background: #fff; transform: translateY(-3px); }
+	.gb-balls i:nth-child(3) { background: #b7a5ea; }
 	.home { top: 15%; animation: in 0.6s ease-out both; }
 	.home h1 { width: min(86%, 340px); margin: 0; }
 	.tag {

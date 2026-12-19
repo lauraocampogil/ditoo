@@ -107,7 +107,7 @@
 	</div>
 </div>
 
-<a class="promo" href={link('/grupo/')}>
+<a class="promo group" href={link('/grupo/')}>
 	<span class="tag">{t(lang, 'end.groupTag')}</span>
 	<div class="ptext">
 		<h3>{t(lang, 'end.groupTitle')}</h3>
@@ -222,6 +222,10 @@
 	.act.sky { background: #f6c9a8; font-size: 19px; }
 	.act.dark { background: #fffaf6; }
 	.small .act { padding: 10px 16px; font-size: 15px; }
+	.promo.group { border-width: 3px; background: linear-gradient(135deg, #f4b6c2, #f6c9a8 60%, #fbe3b0); box-shadow: 0 8px 0 rgba(63, 51, 71, 0.25), 0 16px 34px rgba(20, 21, 47, 0.25); }
+	.promo.group h3 { font-size: 28px !important; }
+	.promo.group .pfoot { border-top-color: rgba(63, 51, 71, 0.4); color: #3f3347; }
+	.promo.group .act.pink { background: #3f3347; color: #fff; padding: 12px 22px; font-size: 16px; }
 	.promo { display: grid; grid-template-columns: 1fr 96px; gap: 6px 12px; width: 100%; margin-top: 30px; padding: 18px; border: 2.5px solid #3f3347; border-radius: 26px; background: rgba(255, 250, 246, 0.96); color: #3f3347; text-decoration: none; text-align: left; box-shadow: 0 12px 30px rgba(20, 21, 47, 0.18); }
 	.tag { grid-column: 1 / -1; justify-self: start; padding: 4px 12px; border: 2px solid #3f3347; border-radius: 999px; background: #f4b6c2; color: #3f3347; font-size: 14px; letter-spacing: 0.12em; }
 	.ptext h3 { margin: 4px 0 0; font-size: 26px; font-weight: 400; }

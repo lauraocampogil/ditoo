@@ -4,7 +4,7 @@ import { PACKS, packAllPrompts } from '../data/packs';
 import { findAnswer, isBanned, norm, score, plausible } from '../game/scoring';
 import type { Lang, PlanetType, Prompt } from '../game/types';
 import { localTransport, supabaseTransport, type Transport } from './transport';
-import { aiCheck } from '../supabase';
+import { aiCheck, supabase } from '../supabase';
 
 export const ROUNDS = 5;
 export const TIME = 25;
@@ -30,6 +30,10 @@ export interface Round {
 	banned: string[];
 	answered: string[];
 	left: number;
+	/** What each player said in the previous try of this round (shown on a retry). */
+	prev?: Record<string, string>;
+	/** Retry help: the word most people agreed on last time (ECO). */
+	hint?: string;
 }
 
 export interface Reveal {
@@ -41,6 +45,10 @@ export interface Reveal {
 
 export interface GameState {
 	phase: 'lobby' | 'ask' | 'reveal' | 'end';
+	/** The group's name, chosen by the host. */
+	name: string;
+	/** Open room: listed so anyone can join. */
+	open: boolean;
 	lang: Lang;
 	players: Player[];
 	scores: Record<string, number>;
@@ -76,8 +84,11 @@ export class Room {
 	private lastState = 0;
 	private loop: ReturnType<typeof setInterval>;
 
-	constructor(opts: { code: string; host: boolean; name: string; companion: string; lang: Lang; local: boolean }) {
+	private local: boolean;
+
+	constructor(opts: { code: string; host: boolean; name: string; companion: string; lang: Lang; local: boolean; roomName?: string; open?: boolean }) {
 		this.code = opts.code;
+		this.local = opts.local;
 		// A refresh keeps the same player (and, for the host, the whole game), so nobody loses points
 		const saved = Room.saved(opts.code);
 		const host = saved ? saved.host : opts.host;
@@ -96,7 +107,7 @@ export class Room {
 			this.deadline = this.roundDeadline;
 			for (const p of g.state.players) this.lastSeen.set(p.id, Date.now());
 		} else if (host) {
-			this.state = { phase: 'lobby', lang: opts.lang, players: [this.me], scores: { [this.me.id]: 0 }, round: null, reveal: null };
+			this.state = { phase: 'lobby', name: (opts.roomName ?? '').trim().slice(0, 24), open: !!opts.open, lang: opts.lang, players: [this.me], scores: { [this.me.id]: 0 }, round: null, reveal: null };
 			this.lastSeen.set(this.me.id, Date.now());
 		}
 		this.save();
@@ -160,6 +171,31 @@ export class Room {
 		this.newRound(1);
 	}
 
+	/** Host: open or close the room to strangers. */
+	setOpen(open: boolean) {
+		if (!this.isHost || !this.state) return;
+		this.state.open = open;
+		this.broadcast();
+		this.beat(true);
+	}
+
+	private lastBeat = 0;
+	/** Host heartbeat for the room list and the invite screen (every 15 s, or now). */
+	private beatPhase = '';
+	private beat(now = false) {
+		const s = this.state;
+		if (!this.isHost || !s || this.local) return;
+		if (s.phase !== this.beatPhase) {
+			this.beatPhase = s.phase;
+			now = true;
+		}
+		if (!now && Date.now() - this.lastBeat < 15000) return;
+		this.lastBeat = Date.now();
+		supabase
+			.rpc('room_beat', { p_code: this.code, p_name: s.name, p_lang: s.lang, p_players: s.players.length, p_phase: s.phase, p_open: s.open, p_host: this.me.id })
+			.then(() => {});
+	}
+
 	again() {
 		if (!this.isHost || !this.state) return;
 		this.state.phase = 'lobby';
@@ -180,6 +216,7 @@ export class Room {
 
 	leave() {
 		this.t.send('bye', { id: this.me.id });
+		if (this.isHost && !this.local) supabase.rpc('room_close', { p_code: this.code, p_host: this.me.id }).then(() => {});
 		clearInterval(this.loop);
 		this.t.close();
 	}
@@ -275,7 +312,9 @@ export class Room {
 			active: keep?.active ?? s.players.map((x) => x.id),
 			banned: keep?.banned ?? [],
 			answered: [],
-			left: TIME * 1000
+			left: TIME * 1000,
+			prev: keep?.prev,
+			hint: keep?.hint
 		};
 		s.reveal = null;
 		s.phase = 'ask';
@@ -305,7 +344,9 @@ export class Room {
 				for (const id of r.active) gained[id] = 100 - 30 * (r.attempt - 1);
 			} else if (r.attempt < 3) {
 				outcome = 'notSame';
-				next = { key: r.key, type: 'eco', attempt: r.attempt + 1, active: s.players.map((x) => x.id), banned: [...r.banned, ...groups.keys()] };
+				// Try again with everyone's last words on screen; the most said one is the hint
+				const top = [...groups.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+				next = { key: r.key, type: 'eco', attempt: r.attempt + 1, active: s.players.map((x) => x.id), banned: [], prev: { ...hits }, hint: top && top[1].length >= 2 ? top[0] : undefined };
 			} else {
 				outcome = 'ecoEnd';
 				const biggest = Math.max(0, ...[...groups.values()].map((g) => g.length));
@@ -324,7 +365,7 @@ export class Room {
 			if (!collided.length) outcome = 'unique';
 			else if (r.attempt < 3) {
 				outcome = 'collide';
-				next = { key: r.key, type: 'eclipse', attempt: r.attempt + 1, active: collided, banned: [...r.banned, ...collidedWords] };
+				next = { key: r.key, type: 'eclipse', attempt: r.attempt + 1, active: collided, banned: [...r.banned, ...collidedWords], prev: { ...hits } };
 			} else outcome = 'eclipseEnd';
 		}
 		for (const [id, pts] of Object.entries(gained)) s.scores[id] = (s.scores[id] ?? 0) + pts;
@@ -359,6 +400,7 @@ export class Room {
 		this.t.send('state', $state.snapshot(s));
 		this.lastState = Date.now();
 		this.save();
+		this.beat();
 	}
 
 	private tick() {
