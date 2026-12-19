@@ -5,7 +5,7 @@
 	import Companion from '../../lib/components/Companion.svelte';
 	import { t, detectLang } from '../../lib/i18n';
 	import { load } from '../../lib/game/storage';
-	import { suggest } from '../../lib/game/scoring';
+	import { suggest, plausible } from '../../lib/game/scoring';
 	import { aiCheck } from '../../lib/supabase';
 	import { Room, ROUNDS, TIME, randomCode } from '../../lib/group/room.svelte';
 	import type { Lang } from '../../lib/game/types';
@@ -83,7 +83,7 @@
 			const asked = word.trim();
 			const v = p ? await early(p.text, asked) : { ok: null };
 			if (room.prompt() !== p || word.trim() !== asked) return;
-			if (!v.ok) {
+			if (!v.ok && !(v.ok === null && plausible(asked))) {
 				if (v.ok === null) checks.delete(`${p?.text}|${asked.toLowerCase()}`);
 				msg = t(lang, 'unknownWord', { w: asked });
 				return;

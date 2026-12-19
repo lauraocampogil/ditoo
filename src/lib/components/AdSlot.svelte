@@ -24,11 +24,14 @@
 </script>
 
 {#if show}
+	<!-- Takes no space until Google actually fills it (no empty gap while the site is in review) -->
 	<div class="ad">
-		<ins class="adsbygoogle" style="display:block" data-ad-client={ADS_CLIENT} data-ad-slot={ADS_SLOTS[place]} data-ad-format="auto" data-full-width-responsive="true"></ins>
+		<ins class="adsbygoogle" style="display:block;max-height:280px" data-ad-client={ADS_CLIENT} data-ad-slot={ADS_SLOTS[place]} data-ad-format="horizontal" data-full-width-responsive="true"></ins>
 	</div>
 {/if}
 
 <style>
-	.ad { width: 100%; min-height: 90px; margin: 24px 0; overflow: hidden; border-radius: 18px; }
+	.ad { width: 100%; max-height: 300px; overflow: hidden; border-radius: 18px; }
+	.ad:has(:global(ins[data-ad-status='filled'])) { margin: 24px 0; }
+	.ad :global(ins:not([data-ad-status='filled'])) { height: 0 !important; min-height: 0 !important; }
 </style>

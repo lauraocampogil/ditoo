@@ -8,7 +8,7 @@
 	import { cachedPlus, checkPlus, isOwner } from '../lib/plus';
 	import EndExtras from '../lib/components/EndExtras.svelte';
 	import * as sfx from '../lib/sound';
-	import { score, rankOf, isBanned, findAnswer, suggest } from '../lib/game/scoring';
+	import { score, rankOf, isBanned, findAnswer, suggest, plausible } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
 		import Logo from '../lib/components/Logo.svelte';
@@ -305,7 +305,8 @@
 				if (v.ok === null) early.delete(earlyKey(p.text, asked));
 				checking = false;
 				if (phase !== 'ask' || prompt !== p) return;
-				if (v.ok) {
+				// AI said yes, or couldn't answer and the word looks real: it counts (never lose a good rare answer)
+				if (v.ok || (v.ok === null && plausible(asked))) {
 					p.answers.push({ w: v.canonical || asked, p: 0.01, alt: [asked] });
 					return submit();
 				}

@@ -147,3 +147,20 @@ export function typeAvg(results: Result[], t: PlanetType): number {
 	const r = results.filter((x) => x.type === t);
 	return r.length ? Math.round(r.reduce((s, x) => s + x.pts, 0) / r.length) : 0;
 }
+
+/**
+ * When the AI check can't answer (offline, out of credit, too slow), a real-looking word must
+ * never be thrown away: the game's goal is rare answers. Reject only obvious keyboard mash.
+ */
+export function plausible(word: string): boolean {
+	const w = word.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	if (w.length < 2 || w.length > 40) return false;
+	if (!/[aeiouy]/.test(w)) return false;
+	if (/(.)\1\1/.test(w)) return false; // aaa, zzz
+	const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', 'azertyuiop', 'qsdfghjklm', 'wxcvbn', '1234567890'];
+	const letters = w.replace(/[^a-z0-9]/g, '');
+	for (const r of rows) for (let k = 0; k + 4 <= letters.length; k++) if (r.includes(letters.slice(k, k + 4))) return false;
+	// mostly consonants in a row is not a word
+	if (/[bcdfghjklmnpqrstvwxz]{5,}/.test(letters)) return false;
+	return true;
+}
