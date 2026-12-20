@@ -33,7 +33,7 @@
 		<div class="grid">
 			{#each days as d}
 				{@const sc = scoreOf(d)}
-				<a class="day" class:done={sc != null} href={plus ? link('/') + `?dia=${d}` : link('/plus/')}>
+				<a class="day" class:done={sc != null} href={plus || sc != null ? link('/') + `?dia=${d}` : link('/plus/')}>
 					<b>#{d}</b>
 					<span>{sc != null ? `${sc} km` : plus ? t(lang, 'archive.play') : 'Ditoo+'}</span>
 				</a>

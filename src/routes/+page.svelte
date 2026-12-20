@@ -62,6 +62,7 @@
 	let pack = $state<PackDef | null>(null);
 	// ?dia=N plays another day of the bank (for testing before launch)
 	let testDay = $state<number | null>(null);
+	let playedThat = false;
 	let plus = $state(false);
 	let revealed = $state(false);
 	let shownKm = $state(0);
@@ -126,11 +127,13 @@
 			};
 			// the video maker runs the build on this computer only (never on the real site)
 			const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-			const fast = local || (cachedPlus() && !(wantDay && wantDay > dayNumber()));
+			// a past day you already played: anyone can look at their own result again (Archive), no Ditoo+ needed
+			playedThat = !!wantDay && wantDay < dayNumber() && !!saved.days[`${saved.lang ?? detectLang()}-${wantDay}`];
+			const fast = local || playedThat || (cachedPlus() && !(wantDay && wantDay > dayNumber()));
 			if (fast) open();
 			if (!local) Promise.all([checkPlus(), isOwner()]).then(([paid, owner]) => {
 				// future days only for the owner; past days and themes with Ditoo+
-				const ok = owner || (paid && !(wantDay && wantDay > dayNumber()));
+				const ok = owner || playedThat || (paid && !(wantDay && wantDay > dayNumber()));
 				if (!ok) location.replace(link('/plus/'));
 				else if (!fast) {
 					open();
@@ -139,6 +142,7 @@
 			});
 		}
 		setLang(saved.lang ?? detectLang());
+		if (playedThat) start(); // straight to that day's result
 		// a mission left half-way (refresh, closed tab) goes straight back to where it was
 		if (readRun()) start();
 		// Midnight: the new mission appears by itself (no refresh needed), unless a game is being played
