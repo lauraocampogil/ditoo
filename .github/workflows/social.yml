@@ -1,6 +1,7 @@
 # Ditoo — Social Studio (same pipeline as GoodPush and Unix): Notion → robot → Postiz → TikTok.
 #  • Sunday 18:41 UTC — the agent writes next week's posts into Notion (Posts, status Approved)
 #  • Every day 05:13 + 17:13 UTC — the robot renders what's due in the next 36 h from the REAL game and schedules it in Postiz
+#  Accounts: @ditoo.diario (like krillion daily) · @playditoo (like dartle.net) · @mar.juega (like top5webgame)
 # Secrets (GitHub → Settings → Secrets and variables → Actions): NOTION_TOKEN, POSTIZ_URL, POSTIZ_API_KEY
 name: Social — agent + robot
 on:

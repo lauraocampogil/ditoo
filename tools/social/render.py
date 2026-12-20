@@ -3,8 +3,11 @@ No drawn phones: every game image is the real screen, full-bleed, the way it loo
 
   python3 tools/social/render.py <template> '<fields json>' <out_dir>   (needs `npx vite preview --port 4173` running)
 
-templates: respuestas {day} · reto {day, q} · como {} · lista {}
-Writes 01.png, 02.png… in out_dir and prints their paths as JSON.
+templates:
+  @ditoo.diario (like krillion daily): respuestas {day}
+  @playditoo (like dartle.net):        reto {day, q} · como {} · lista {} · partida {day, hook} (video) · clip {file, text} (Laura's photo/video)
+  @mar.juega (like top5webgame):       top5 {theme}
+Writes 01.png, 02.png… (or video.mp4) in out_dir and prints their paths as JSON.
 """
 import base64
 import json
@@ -37,6 +40,8 @@ CSS = (
     + font("In", "Inter-Medium.otf", 500)
     + font("In", "Inter-Bold.otf", 700)
     + font("In", "Inter-ExtraBold.otf", 800)
+    + "@font-face{font-family:'Mono';src:url(" + b64(os.path.join(FONTS, "jetbrains-mono-latin-500-normal.woff2"), "font/woff2") + ");font-weight:500}"
+    + "@font-face{font-family:'Mono';src:url(" + b64(os.path.join(FONTS, "jetbrains-mono-latin-700-normal.woff2"), "font/woff2") + ");font-weight:700}"
     + """
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1920px;overflow:hidden;font-family:In,sans-serif;color:#3f3347;position:relative}
@@ -227,15 +232,190 @@ def lista(phone, pg):
     ])
 
 
+# ---------------- @mar.juega · like @top5webgame ----------------
+GAMES = {
+    "ditoo": dict(name="Ditoo", url="playditoo.com", color="#e86aa6", desc="Di lo que nadie más diría: cuanto más rara tu respuesta, más sube tu globo.", pills=["GRATIS", "~3 MIN", "EN ESPAÑOL"]),
+    "wordle": dict(name="Wordle", url="wordle.danielfrg.com", color="#6aaa64", desc="El clásico en español: una palabra de 5 letras en 6 intentos.", pills=["GRATIS", "~3 MIN", "EN ESPAÑOL"]),
+    "worldle": dict(name="Worldle", url="worldle.teuteuf.fr", color="#4a90d9", desc="Te enseñan la silueta de un país y tienes que adivinar cuál es.", pills=["GRATIS", "~2 MIN"]),
+    "krillion": dict(name="Krillion", url="krillion.io", color="#2f6f8f", desc="Respuestas raras para bajar más hondo. El que empezó todo esto.", pills=["GRATIS", "~3 MIN", "EN INGLÉS"]),
+    "framed": dict(name="Framed", url="framed.wtf", color="#c0392b", desc="Adivina la película con un fotograma. Cada fallo, otro fotograma.", pills=["GRATIS", "~2 MIN"]),
+    "globle": dict(name="Globle", url="globle-game.com", color="#16a085", desc="Adivina el país misterioso: el mapa te dice si estás cerca o lejos.", pills=["GRATIS", "~3 MIN"]),
+    "waffle": dict(name="Waffle", url="wafflegame.net", color="#d4a017", desc="Seis palabras en una cuadrícula. Ordénalas con el menor número de cambios.", pills=["GRATIS", "~5 MIN", "EN INGLÉS"]),
+    "bandle": dict(name="Bandle", url="bandle.app", color="#8e44ad", desc="Adivina la canción: cada intento añade un instrumento más.", pills=["GRATIS", "~2 MIN"]),
+}
+THEMES = [
+    dict(title="5 juegos diarios que <mark>sí merecen la pena</mark>", games=["wordle", "krillion", "ditoo", "worldle", "framed"]),
+    dict(title="5 juegos para jugar <mark>en clase</mark>", games=["ditoo", "globle", "wordle", "waffle", "worldle"]),
+    dict(title="5 juegos diarios de <mark>menos de 3 min</mark>", games=["wordle", "framed", "ditoo", "bandle", "globle"]),
+    dict(title="si te gusta Wordle, <mark>juega a esto</mark>", games=["waffle", "worldle", "ditoo", "krillion", "bandle"]),
+    dict(title="5 juegos para <mark>la hora del café</mark>", games=["globle", "ditoo", "framed", "wordle", "bandle"]),
+]
+TOP_CSS = """
+.paper{background:#ecedea;color:#1f2a22}
+.mono{font-family:Mono,monospace;font-weight:700;letter-spacing:6px;color:#4c7a2c;text-transform:uppercase}
+.pill5{display:inline-block;font:500 34px Mono,monospace;letter-spacing:3px;padding:14px 26px;border-radius:999px;background:#f6f6f3;border:2px solid #dcddd8;margin-right:14px;color:#1f2a22}
+mark{background:linear-gradient(transparent 52%,#f3e58a 52%,#f3e58a 92%,transparent 92%);color:inherit;padding:0 6px}
+"""
+
+
+def site_shot(br, url, path):
+    """The game's real mobile screen (no phone drawn around it)."""
+    ctx = br.new_context(viewport={"width": 390, "height": 760}, device_scale_factor=2, locale="es-ES", is_mobile=True, has_touch=True)
+    pg = ctx.new_page()
+    try:
+        pg.goto(url, timeout=30000, wait_until="domcontentloaded")
+        pg.wait_for_timeout(4000)
+        for label in ("Accept", "Accept all", "Aceptar", "Aceptar todo", "Agree", "OK", "Got it", "Close", "Continuar", "Play"):
+            b = pg.get_by_role("button", name=label, exact=True)
+            if b.count() and b.first.is_visible():
+                try:
+                    b.first.click(timeout=1500)
+                    pg.wait_for_timeout(600)
+                except Exception:
+                    pass
+        pg.screenshot(path=path)
+        return path
+    except Exception as e:
+        print(f"no screenshot for {url}: {e}", file=sys.stderr)
+        return None
+    finally:
+        ctx.close()
+
+
+def top5(br, pg):
+    theme = THEMES[FIELDS.get("theme", 0) % len(THEMES)]
+    shots = {}
+    for k in theme["games"]:
+        g = GAMES[k]
+        if k == "ditoo":
+            phone = br.new_page(viewport={"width": 390, "height": 760}, device_scale_factor=2, locale="es-ES")
+            open_day(phone, FIELDS.get("day", 2))
+            shots[k] = shot(phone, "_ditoo.png")
+            phone.close()
+        else:
+            shots[k] = site_shot(br, "https://" + g["url"], os.path.join(OUT, f"_{k}.png"))
+    games = [k for k in theme["games"] if shots.get(k)]
+    n = len(games)
+    cover = f"""<style>{TOP_CSS}</style><div style="position:absolute;inset:0;background:#000"></div>
+<div class="paper" style="position:absolute;left:0;right:0;top:620px;height:680px;padding:70px 70px">
+ <div class="mono" style="font-size:40px">JUEGOS DIARIOS · 2026</div>
+ <div style="font:800 118px/1.02 In;letter-spacing:-5px;margin-top:40px">{theme["title"]}<span style="color:#6aa33a">.</span></div>
+ <div style="position:absolute;left:70px;right:70px;bottom:70px;display:flex;justify-content:space-between;align-items:center">
+  <div><span class="pill5">{n} JUEGOS</span><span class="pill5">GRATIS</span></div><div class="mono" style="font-size:38px">DESLIZA →</div></div>
+</div>"""
+    bodies = [cover]
+    for i, k in enumerate(games):
+        g = GAMES[k]
+        pills = "".join(f'<span class="pill5">{p}</span>' for p in g["pills"])
+        bodies.append(f"""<style>{TOP_CSS}</style><div class="paper" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:90px;right:90px;top:120px">
+ <div class="mono" style="font-size:58px;letter-spacing:4px">{i + 1:02d} / {n:02d}</div>
+ <div style="font:800 136px/1 In;letter-spacing:-6px;margin-top:36px;color:#1f2a22">{g["name"]}<span style="color:{g["color"]}">.</span></div>
+ <div class="mono" style="font-size:40px;color:#5d635e;font-weight:500;margin-top:30px">{g["url"]}</div>
+ <div style="font:700 50px/1.25 In;color:#7a807b;margin-top:34px;letter-spacing:-1px">{g["desc"]}</div>
+ <div style="margin-top:36px">{pills}</div>
+</div>
+<div style="position:absolute;left:0;right:0;top:880px;display:flex;justify-content:center">
+ <div style="width:560px;height:960px;border-radius:52px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.18)">
+  <img src="{b64(shots[k], "image/png")}" style="width:560px;display:block"></div></div>""")
+    return slides(pg, bodies)
+
+
+# ---------------- @playditoo · like @dartle.net ----------------
+def overlay_png(text, path, top=300, size=84):
+    """Transparent 1080x1920 PNG with TikTok-style text, to lay over a video."""
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path=CHROME)
+        pg = b.new_page(viewport={"width": W, "height": H})
+        pg.set_content(f"<html><head><style>{CSS} body{{background:transparent}}</style></head><body><div class='tt' style='top:{top}px;font-size:{size}px'>{text}</div></body></html>")
+        pg.screenshot(path=path, omit_background=True)
+        b.close()
+    return path
+
+
+HOOKS = ["intentando sacar un DITOO<br>en clase 🎈", "las respuestas obvias<br>aquí no valen", "nadie más dijo<br>esta respuesta 👀", "3 minutos y el globo<br>ya está en la luna 🌙"]
+
+
+def partida():
+    """A real round of Ditoo, recorded on a phone-sized screen, with rare answers."""
+    day = FIELDS.get("day", 2)
+    data = export(day)
+    rec = os.path.join(OUT, "_rec")
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path=CHROME)
+        ctx = b.new_context(viewport={"width": 540, "height": 960}, device_scale_factor=2, locale="es-ES",
+                            record_video_dir=rec, record_video_size={"width": 540, "height": 960})
+        pg = ctx.new_page()
+        open_day(pg, day)
+        pg.get_by_role("button", name="DESPEGAR").first.click()
+        for k in range(3):
+            pg.wait_for_selector("#resp", state="visible", timeout=20000)
+            pg.wait_for_timeout(900)
+            ans = data["prompts"][k]["answers"]
+            rare = next((a for a in ans if 80 <= a["pts"] < 100), ans[-1])
+            pg.click("#resp")
+            pg.keyboard.type(rare["w"], delay=110)
+            pg.wait_for_timeout(250)
+            pg.keyboard.press("Enter")
+            pg.wait_for_timeout(3000)
+            next_q(pg)
+        pg.wait_for_timeout(600)
+        ctx.close()
+        b.close()
+    webm = next(os.path.join(rec, f) for f in os.listdir(rec) if f.endswith(".webm"))
+    over = overlay_png(HOOKS[FIELDS.get("hook", 0) % len(HOOKS)], os.path.join(OUT, "_over.png"), top=1180, size=80)
+    mp4 = os.path.join(OUT, "video.mp4")
+    # skip the first 2.5 s (page loading), lay the text on top, 30 fps H.264
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "2.5", "-i", webm, "-i", over, "-filter_complex",
+                    "[0:v]fps=30,scale=1080:1920:flags=lanczos[v];[v][1:v]overlay=0:0,format=yuv420p", "-c:v", "libx264", "-crf", "18",
+                    "-preset", "veryfast", "-an", "-movflags", "+faststart", mp4], check=True)
+    import shutil
+    shutil.rmtree(rec, ignore_errors=True)
+    return [mp4]
+
+
+CLIP_TEXT = {
+    "clase": "pov: el profe explicando<br>y tú buscando la respuesta<br>que nadie más diga",
+    "biblioteca": "5 minutos de descanso<br>= un Ditoo 🎈",
+    "transporte": "el trayecto se hace<br>más corto con 7 preguntas",
+    "café": "café + Ditoo<br>antes de empezar el día ☕",
+    "casa": "cuando sacas un DITOO<br>y nadie en casa lo entiende",
+    "móvil con Ditoo": "a que no sacas<br>un DITOO 🎈",
+}
+
+
+def clip():
+    """Laura's own photo or video (from Notion → Clips) with a TikTok-style line, like dartle.net."""
+    src = FIELDS["file"]
+    text = (FIELDS.get("text") or CLIP_TEXT.get(FIELDS.get("lugar"), "a que no sacas<br>un DITOO 🎈")).replace("\n", "<br>")
+    over = overlay_png(text, os.path.join(OUT, "_over.png"), top=620, size=78)
+    is_video = src.lower().split("?")[0].endswith((".mp4", ".mov", ".m4v", ".webm"))
+    fit = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
+    if is_video:
+        out = os.path.join(OUT, "video.mp4")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", over, "-filter_complex",
+                        f"[0:v]fps=30,{fit}[v];[v][1:v]overlay=0:0,format=yuv420p", "-t", "15", "-c:v", "libx264", "-crf", "20",
+                        "-preset", "veryfast", "-c:a", "aac", "-movflags", "+faststart", out], check=True)
+    else:
+        out = os.path.join(OUT, "01.png")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", over, "-filter_complex",
+                        f"[0:v]{fit}[v];[v][1:v]overlay=0:0", "-frames:v", "1", out], check=True)
+    return [out]
+
+
 def main():
     if TEMPLATE == "respuestas":
         out = respuestas()
+    elif TEMPLATE == "partida":
+        out = partida()
+    elif TEMPLATE == "clip":
+        out = clip()
     else:
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path=CHROME)
             phone = b.new_page(viewport={"width": 432, "height": 768}, device_scale_factor=2.5, locale="es-ES")
             pg = b.new_page(viewport={"width": W, "height": H})
-            out = {"reto": reto, "como": como, "lista": lista}[TEMPLATE](phone, pg)
+            out = top5(b, pg) if TEMPLATE == "top5" else {"reto": reto, "como": como, "lista": lista}[TEMPLATE](phone, pg)
             b.close()
     for f in os.listdir(OUT):
         if f.startswith("_"):

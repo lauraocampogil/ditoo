@@ -30,6 +30,21 @@ export async function queryPosts(filter) {
 	return out;
 }
 
+// Laura's own photos / videos for @playditoo (Ditoo — Social Studio → Clips)
+export const CLIPS_DB = process.env.NOTION_CLIPS_DB || '43c0de1a8632818598bbf4ce4c8e4eb9';
+export async function nextClip() {
+	const r = await call('POST', `/databases/${CLIPS_DB}/query`, {
+		filter: { property: 'Usado', checkbox: { equals: false } }, sorts: [{ timestamp: 'created_time', direction: 'ascending' }], page_size: 20
+	});
+	for (const page of r.results) {
+		const f = page.properties.Archivo?.files?.[0];
+		const url = f?.file?.url ?? f?.external?.url;
+		if (url) return { id: page.id, url, name: f.name ?? 'clip', lugar: page.properties.Lugar?.select?.name ?? null, text: (page.properties['Texto (opcional)']?.rich_text ?? []).map((t) => t.plain_text).join('') };
+	}
+	return null;
+}
+export const markClipUsed = (id) => call('PATCH', `/pages/${id}`, { properties: { Usado: { checkbox: true } } });
+
 export const createPost = (properties) => call('POST', '/pages', { parent: { database_id: POSTS_DB }, properties });
 export const updatePost = (id, properties) => call('PATCH', `/pages/${id}`, { properties });
 

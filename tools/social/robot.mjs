@@ -8,7 +8,8 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node
 import { execFileSync } from 'node:child_process';
 import { basename, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { P, queryPosts, read, updatePost } from './notion.mjs';
+import { P, queryPosts, read, updatePost, nextClip, markClipUsed } from './notion.mjs';
+import { dayFor } from './plan.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const preview = process.argv.includes('--preview');
@@ -36,7 +37,7 @@ async function upload(file) {
 	const r = await postiz('/upload', { method: 'POST', body: form });
 	return { id: r.id, path: r.path };
 }
-const ACCOUNTS = ['playditoo', 'ditoo.diario'];
+const ACCOUNTS = ['playditoo', 'ditoo.diario', 'mar.juega'];
 async function channels() {
 	if (process.env.POSTIZ_CHANNELS) return JSON.parse(process.env.POSTIZ_CHANNELS);
 	const list = await postiz('/integrations');
@@ -100,9 +101,24 @@ for (const post of due) {
 	try {
 		if (post.postizId) continue;
 		const base = `${post.at.slice(0, 10)}_${post.account}_${post.template}`;
-		const pngs = render(post.template, post.fields, base);
-		console.log(`✓ rendered ${base} (${pngs.length} slides)`);
-		if (dry) { slideshow(pngs, join(out, `${base}.mp4`)); continue; }
+		let template = post.template, fields = post.fields, clip = null;
+		if (template === 'clip') {
+			// Laura's next unused photo / video from Notion → Clips; none left → a gameplay video instead
+			clip = dry ? null : await nextClip();
+			if (clip) {
+				const ext = (/\.(\w+)(?:\?|$)/.exec(clip.name)?.[1] ?? /\.(\w+)\?/.exec(clip.url)?.[1] ?? 'jpg').toLowerCase();
+				const file = join(out, `${base}_clip.${ext}`);
+				writeFileSync(file, Buffer.from(await (await fetch(clip.url)).arrayBuffer()));
+				fields = { ...fields, file, lugar: clip.lugar, text: clip.text };
+			} else {
+				template = 'partida';
+				fields = { day: Math.max(1, dayFor(post.at.slice(0, 10)) - 2), hook: fields.hook ?? 0 };
+				console.log('  no unused clip in Notion → gameplay video instead');
+			}
+		}
+		const pngs = render(template, fields, base);
+		console.log(`✓ rendered ${base} as ${template} (${pngs.length} file${pngs.length > 1 ? 's' : ''})`);
+		if (dry) continue;
 
 		const c = chans[post.account] ?? {};
 		if (!c.tiktok) throw new Error(`No TikTok channel for @${post.account} in Postiz (connect it in Postiz → Add channel → TikTok)`);
@@ -119,15 +135,16 @@ for (const post of due) {
 		const send = (items) => postiz('/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'schedule', date: new Date(post.at).toISOString(), shortLink: false, tags: [], posts: items }) });
 		let res;
 		try {
-			res = await send([tiktok(media)]); // photo carousel, like @dartle.net
+			res = await send([tiktok(media)]); // photo carousel or video
 		} catch (e) {
-			if (e.budget) throw e;
+			if (e.budget || pngs[0].endsWith('.mp4')) throw e;
 			console.warn(`  photo post refused (${e.message.slice(0, 120)}) → sending it as a slideshow video`);
 			const video = await upload(slideshow(pngs, join(out, `${base}.mp4`)));
 			res = await send([tiktok([video])]);
 		}
 		const ids = (Array.isArray(res) ? res : [res]).map((x) => x.postId ?? x.id ?? x.group).filter(Boolean).join(', ');
 		await updatePost(post.id, { Status: P.status('Scheduled'), 'Postiz ID': P.text(ids || 'scheduled'), Preview: P.url(media[0]?.path), Error: P.text('') });
+		if (clip) await markClipUsed(clip.id).catch(() => {});
 		scheduled++;
 		console.log(`→ scheduled ${base} for ${post.at} on @${post.account}`);
 	} catch (e) {

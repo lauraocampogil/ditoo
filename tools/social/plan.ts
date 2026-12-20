@@ -1,12 +1,13 @@
 // What Ditoo's TikTok accounts post each day (no AI: everything comes from the real game).
-//   @ditoo.diario  09:00  "respuestas": yesterday's mission, one rare answer per question
-//   @playditoo     19:00  "reto" most days; "como" (how to play) and "lista" (daily games) every other week
+//   @ditoo.diario  09:00 every day   — like @krillion.daily: "respuestas", yesterday's mission with one rare answer per question
+//   @playditoo     19:00 every day   — like @dartle.net: gameplay videos, Laura's real clips (class, café…), lists, and the "reto" ONCE a week
+//   @mar.juega     20:30 Mon/Wed/Fri/Sun — like @top5webgame: "top 5 daily games" carousels with the real screen of each game
 import { LAUNCH } from '../../src/lib/game/daily';
 
 export type Row = {
 	date: string;
-	account: 'playditoo' | 'ditoo.diario';
-	template: 'respuestas' | 'reto' | 'como' | 'lista';
+	account: 'playditoo' | 'ditoo.diario' | 'mar.juega';
+	template: 'respuestas' | 'reto' | 'como' | 'lista' | 'top5' | 'partida' | 'clip';
 	at: string; // ISO with the Brussels offset
 	fields: Record<string, number>;
 	title: string;
@@ -37,8 +38,18 @@ const TAGS = {
 	diario: '#ditoo #juegodiario #wordle #trivia #juegos #respuestas',
 	reto: '#ditoo #reto #wordle #juegosdiarios #trivia #clase',
 	como: '#ditoo #juegodiario #wordle #trivia #juegosonline',
-	lista: '#ditoo #wordle #juegosdiarios #worldle #krillion #trivia'
+	lista: '#ditoo #wordle #juegosdiarios #worldle #krillion #trivia',
+	partida: '#ditoo #juegodiario #clase #wordle #trivia #juegos',
+	clip: '#ditoo #clase #juegodiario #wordle #pov #trivia',
+	top5: '#juegosdiarios #wordle #ranking #clase #krillion #juegosonline'
 };
+
+// @playditoo, Monday → Sunday. The reto only on Friday.
+const PLAYDITOO: Row['template'][] = ['partida', 'clip', 'lista', 'clip', 'reto', 'partida', 'como'];
+const TOP5_DAYS = [1, 3, 5, 0];
+const TOP5_CAPTIONS = ['¿me falta alguno? 👀', '¿estás de acuerdo?', '¿cuál es tu favorito?', '¿alguno más que debería probar?'];
+const PARTIDA_CAPTIONS = ['¿tú qué habrías dicho? 👀', 'lo obvio aquí no vale 🎈', 'playditoo.com · 7 preguntas al día', '¿hasta dónde llegas tú?'];
+const CLIP_CAPTIONS = ['playditoo.com 🎈', '¿a que no sacas un DITOO?', 'mis 3 minutos favoritos del día', 'el juego de la clase ahora mismo'];
 
 export function planRange(from: string, days: number): Row[] {
 	const rows: Row[] = [];
@@ -54,25 +65,31 @@ export function planRange(from: string, days: number): Row[] {
 			});
 		}
 		const wd = new Date(date + 'T12:00:00Z').getUTCDay(); // 0 = Sunday
-		const even = isoWeek(date) % 2 === 0;
-		let template: Row['template'] = 'reto';
-		if (wd === 3 && even) template = 'como';
-		if (wd === 6 && !even) template = 'lista';
-		if (n < 2) template = template === 'reto' ? 'como' : template; // no past mission yet
+		const week = isoWeek(date);
+		let template = PLAYDITOO[(wd + 6) % 7];
+		if (template === 'como' && week % 2) template = 'clip'; // how-to every other week
+		if (template === 'lista' && week % 2 === 0) template = 'partida'; // dartle-style list every other week
+		if (n < 3 && (template === 'reto' || template === 'partida')) template = 'como'; // no past mission yet
 		const fields: Record<string, number> = {};
 		let caption = '';
-		if (template === 'reto') {
-			// a question from a mission that already ended (never today's)
-			fields.day = Math.max(1, n - 2 - (i % 4));
-			fields.q = (n * 3 + i) % 7;
-			caption = '¿tú qué habrías dicho? 👇';
-		} else if (template === 'como') caption = 'el juego diario donde lo obvio no vale 🎈 playditoo.com';
+		const past = Math.max(1, n - 2 - (i % 4)); // a mission that already ended (never today's)
+		if (template === 'reto') { fields.day = past; fields.q = (n * 3 + i) % 7; caption = '¿tú qué habrías dicho? 👇'; }
+		else if (template === 'partida') { fields.day = past; fields.hook = n % 4; caption = PARTIDA_CAPTIONS[n % 4]; }
+		else if (template === 'clip') { fields.hook = n % 6; caption = CLIP_CAPTIONS[n % 4]; } // the robot picks Laura's next unused clip
+		else if (template === 'como') caption = 'el juego diario donde lo obvio no vale 🎈 playditoo.com';
 		else caption = '¿cuál te falta? 🎯';
 		rows.push({
 			date, account: 'playditoo', template, at: `${date}T19:00:00${off}`, fields,
-			title: `${date} · playditoo · ${template}${fields.day ? ` · misión ${fields.day} p${fields.q + 1}` : ''}`,
+			title: `${date} · playditoo · ${template}${fields.day ? ` · misión ${fields.day}` : ''}`,
 			caption, hashtags: TAGS[template]
 		});
+		if (TOP5_DAYS.includes(wd)) {
+			const theme = (week * 4 + TOP5_DAYS.indexOf(wd)) % 5;
+			rows.push({
+				date, account: 'mar.juega', template: 'top5', at: `${date}T20:30:00${off}`, fields: { theme, day: Math.max(1, n - 1) },
+				title: `${date} · mar.juega · top5 · tema ${theme + 1}`, caption: TOP5_CAPTIONS[n % 4], hashtags: TAGS.top5
+			});
+		}
 	}
 	return rows;
 }
