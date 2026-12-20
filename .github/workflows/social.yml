@@ -1,0 +1,70 @@
+# Ditoo — Social Studio (same pipeline as GoodPush and Unix): Notion → robot → Postiz → TikTok.
+#  • Sunday 18:41 UTC — the agent writes next week's posts into Notion (Posts, status Approved)
+#  • Every day 05:13 + 17:13 UTC — the robot renders what's due in the next 36 h from the REAL game and schedules it in Postiz
+# Secrets (GitHub → Settings → Secrets and variables → Actions): NOTION_TOKEN, POSTIZ_URL, POSTIZ_API_KEY
+name: Social — agent + robot
+on:
+  schedule:
+    - cron: '41 18 * * 0'
+    - cron: '13 5,17 * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'start (posts from today on + schedule the next 36 h) · agent (write posts in Notion) · robot (render + schedule in Postiz) · preview (render tomorrow, nothing is posted — download below the run)'
+        required: true
+        default: start
+        type: choice
+        options: [start, preview, robot, agent]
+concurrency: social
+env:
+  TZ: Europe/Brussels
+jobs:
+  agent:
+    if: github.event.schedule == '41 18 * * 0' || inputs.task == 'agent' || inputs.task == 'start'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx -y tsx tools/social/agent.ts
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          AGENT_START_TODAY: ${{ inputs.task == 'start' && '1' || '' }}
+  robot:
+    needs: agent
+    if: always() && needs.agent.result != 'failure' && (github.event.schedule == '13 5,17 * * *' || inputs.task == 'robot' || inputs.task == 'preview' || inputs.task == 'start')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: |
+          npm ci
+          npm i --no-save tsx
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji libcairo2
+          pip install --quiet --break-system-packages playwright cairocffi cairosvg
+          mkdir -p ~/.fonts && cp tools/social/fonts/* ~/.fonts/ && fc-cache -f
+      - name: Build and serve the game
+        run: |
+          npm run build
+          (npx vite preview --port 4173 > /tmp/preview.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:4173 > /dev/null && break; sleep 1; done
+      - run: npx tsx tools/social/robot.mjs ${{ inputs.task == 'preview' && '--preview' || '' }}
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          POSTIZ_URL: ${{ secrets.POSTIZ_URL }}
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
+          POSTIZ_CHANNELS: ${{ vars.POSTIZ_CHANNELS }}
+      - name: Preview
+        if: inputs.task == 'preview'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ditoo-preview
+          path: marketing/robot/
+          retention-days: 7
