@@ -101,32 +101,36 @@ def sticker(cr, s, cx, cy, size=84, fill=(0.98, 0.85, 0.45), tilt=-0.04):
 
 
 def label(cr, s, cx, cy, size=78):
-    """Flat yellow label, no outline (fan-account look)."""
+    """Flat black label with cream text (@ditoo.diario's look)."""
     cr.select_font_face("Fira Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     cr.set_font_size(size)
     w = cr.text_extents(s)[4]
     h = size * 1.45
     rounded(cr, cx - w / 2 - 34, cy - h / 2, w + 68, h, 14)
-    cr.set_source_rgb(0.96, 0.80, 0.27)
+    cr.set_source_rgb(0.08, 0.07, 0.09)
     cr.fill()
     cr.move_to(cx - w / 2, cy + size * 0.35)
-    cr.set_source_rgb(0.36, 0.22, 0.12)
+    cr.set_source_rgb(1.0, 0.96, 0.90)
     cr.show_text(s)
 
 
 def fandom_cover():
-    img = cairo.ImageSurface.create_from_png(os.path.join(out, "_home.png"))
+    """Cover = only the Ditoo logo on the game's sky."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     cr = cairo.Context(surf)
-    cr.save()
-    cr.scale(W / img.get_width(), H / img.get_height())
-    cr.set_source_surface(img, 0, 0)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    for t, c in ((0, (0.84, 0.77, 0.90)), (0.55, (0.93, 0.78, 0.84)), (1, (0.97, 0.89, 0.85))):
+        g.add_color_stop_rgb(t, *c)
+    cr.set_source(g)
     cr.paint()
-    cr.restore()
-    label(cr, "Ditoo del día", W / 2, 1060, 84)
-    label(cr, date, W / 2, 1210, 72)
+    logo = "/tmp/_carousel_logo_big.png"
+    cairosvg.svg2png(url=os.path.join(HERE, "logo.svg"), write_to=logo, output_width=900)
+    L = cairo.ImageSurface.create_from_png(logo)
+    cr.set_source_surface(L, (W - L.get_width()) / 2, (H - L.get_height()) / 2 - 60)
+    cr.paint()
     surf.write_to_png(os.path.join(out, "01_portada.png"))
-    os.remove(os.path.join(out, "_home.png"))
+    if os.path.exists(os.path.join(out, "_home.png")):
+        os.remove(os.path.join(out, "_home.png"))
 
 
 # 2) cover

@@ -50,6 +50,12 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:In,sans-serif;color:
 .full{position:absolute;inset:0;width:1080px;height:1920px;object-fit:cover}
 .tt{position:absolute;left:50px;right:50px;text-align:center;font-weight:800;color:#fff;line-height:1.12;
   -webkit-text-stroke:16px #1d1720;paint-order:stroke fill}
+.cap{position:absolute;left:60px;right:60px;text-align:center;line-height:1.5}
+.cap span{background:#fff;color:#2e2433;font:800 var(--s,70px)/1.32 In;padding:6px 26px;border-radius:22px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;box-shadow:0 8px 0 rgba(46,36,51,.12)}
+.lilac{position:absolute;inset:0;background:#efe7f7}
+.ink{position:absolute;inset:0;background:#2e2433}
+.lab{font:700 34px Mono,monospace;letter-spacing:6px;text-transform:uppercase;color:#e8609f}
 .chip{display:inline-flex;align-items:center;gap:26px;padding:30px 48px;border-radius:40px;font:400 76px PH;margin:22px 0;
   box-shadow:0 12px 0 rgba(63,51,71,.14)}
 .pts{font:800 50px In}
@@ -93,6 +99,11 @@ def shot(pg, name):
     path = os.path.join(OUT, name)
     pg.screenshot(path=path)
     return path
+
+
+def cap(text, top, size=70):
+    """TikTok-style caption: white blocks behind the words (@playditoo's look)."""
+    return f'<div class="cap" style="top:{top}px;--s:{size}px"><span>{text}</span></div>'
 
 
 def slides(pg, bodies):
@@ -150,23 +161,33 @@ def reto(phone, pg):
     common, mid, rare = tiers(p["answers"])
     q_text = p["text"]
 
-    def tier(title, sub, words, bg):
-        chips = "".join(f'<div class="chip" style="background:{bg}">{a["w"]}<span class="pts">+{a["pts"]}</span></div><br>' for a in words)
-        return f"""<div class="sky"></div>
-<div style="position:absolute;left:60px;right:60px;top:200px;text-align:center;font:400 60px PH;opacity:.75">{q_text}</div>
-<div class="tt" style="top:420px;font-size:100px">{title}</div>
-<div style="position:absolute;left:0;right:0;top:{560 + 115 * title.count('<br>')}px;text-align:center;font:700 46px In;opacity:.75">{sub}</div>
-<div style="position:absolute;left:0;right:0;top:{760 + 115 * title.count('<br>')}px;text-align:center">{chips}</div>"""
+    def tier(k, title, sub, words):
+        rows = "".join(
+            f'<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:34px;padding:34px 44px;margin-bottom:26px">'
+            f'<span style="font:400 78px PH">{a["w"]}</span><span style="font:800 54px In;color:#e8609f">+{a["pts"]}</span></div>' for a in words)
+        dots = "".join(f'<span style="display:inline-block;width:{90 if i == k else 26}px;height:26px;border-radius:13px;margin-right:12px;background:{"#e8609f" if i == k else "#d9cbe8"}"></span>' for i in range(3))
+        return f"""<div class="lilac"></div>
+<div style="position:absolute;left:90px;right:90px;top:360px">
+ <div class="lab">RETO · DITOO #{FIELDS["day"]}</div>
+ <div style="font:400 64px/1.15 PH;margin-top:26px;color:#6b5a78">{q_text}</div>
+ <div style="font:800 150px/0.95 In;letter-spacing:-6px;margin-top:70px;color:#2e2433">{title}</div>
+ <div style="font:700 46px In;color:#8d7c9b;margin-top:22px">{sub}</div>
+ <div style="margin-top:80px">{rows}</div>
+</div>
+<div style="position:absolute;left:90px;bottom:150px">{dots}</div>"""
 
     return slides(pg, [
-        img(cover) + '<div class="tt" style="top:880px;font-size:92px">a que no sacas<br>un DITOO 🎈</div>',
-        tier("lo que dice<br>todo el mundo 😴", "casi no subes", common, "#fff"),
-        tier("ya vas bien ☁️", "poca gente lo dice", mid, "#fff3c4"),
-        tier("DITOO 🎈", "casi nadie lo piensa", rare, "#e9d8ff"),
-        """<div class="sky"></div>
-<div class="tt" style="top:640px;font-size:112px">¿tú qué habrías<br>dicho? 👇</div>
-<div style="position:absolute;left:0;right:0;top:1060px;text-align:center"><span class="pill">playditoo.com</span></div>
-<div style="position:absolute;left:0;right:0;top:1230px;text-align:center;font:700 46px In;opacity:.75">7 preguntas nuevas cada día · gratis</div>""",
+        img(cover) + cap("a que no sacas<br>un DITOO 🎈", 880, 76),
+        tier(0, "lo típico.", "lo dice casi todo el mundo", common),
+        tier(1, "bien.", "poca gente lo piensa", mid),
+        tier(2, "DITOO.", "casi nadie lo dice 🎈", rare),
+        """<div class="ink"></div>
+<div style="position:absolute;left:90px;right:90px;top:640px">
+ <div class="lab">TU TURNO</div>
+ <div style="font:800 150px/0.95 In;letter-spacing:-6px;margin-top:40px;color:#fff6ee">¿tú qué habrías dicho?</div>
+ <div style="margin-top:80px"><span style="display:inline-block;background:#e8609f;color:#fff;font:800 58px In;padding:30px 60px;border-radius:999px">playditoo.com</span></div>
+ <div style="font:500 40px Mono,monospace;color:#bcaecb;margin-top:40px">7 preguntas nuevas cada día</div>
+</div>""",
     ])
 
 
@@ -186,18 +207,21 @@ def como(phone, pg):
     phone.wait_for_timeout(2600)
     result = shot(phone, "_result.png")
     return slides(pg, [
-        img(home) + '<div class="tt" style="top:900px;font-size:80px">el juego diario donde<br>lo obvio no vale 🎈</div>',
-        img(ask) + '<div class="tt" style="top:900px;font-size:76px">1. te sale una pregunta,<br>tienes 25 segundos</div>',
-        img(result) + '<div class="tt" style="top:900px;font-size:76px">2. cuanto más rara tu<br>respuesta, más subes</div>',
-        """<div class="sky"></div>
-<div class="tt" style="top:560px;font-size:80px">3. 7 preguntas al día,<br>las mismas para todos</div>
-<div class="tt" style="top:860px;font-size:68px">y luego compara<br>con tus amigos 👀</div>
-<div style="position:absolute;left:0;right:0;top:1240px;text-align:center"><span class="pill">playditoo.com</span></div>""",
+        img(home) + cap("el juego diario donde<br>lo obvio no vale 🎈", 900, 70),
+        img(ask) + cap("1 · una pregunta,<br>25 segundos", 900, 70),
+        img(result) + cap("2 · cuanto más rara<br>tu respuesta, más subes", 900, 66),
+        """<div class="ink"></div>
+<div style="position:absolute;left:90px;right:90px;top:560px">
+ <div class="lab">3 · CADA DÍA</div>
+ <div style="font:800 140px/0.95 In;letter-spacing:-6px;margin-top:40px;color:#fff6ee">7 preguntas. las mismas para todos.</div>
+ <div style="font:700 50px In;color:#bcaecb;margin-top:40px">y luego comparas con tus amigos 👀</div>
+ <div style="margin-top:80px"><span style="display:inline-block;background:#e8609f;color:#fff;font:800 58px In;padding:30px 60px;border-radius:999px">playditoo.com</span></div>
+</div>""",
     ])
 
 
 def card(n, color, name, url, desc, visual):
-    return f"""<div class="cream"></div>
+    return f"""<div class="lilac"></div>
 <div style="position:absolute;left:100px;top:220px;right:100px">
   <div style="display:flex;align-items:center;gap:36px"><span class="num" style="background:{color}">{n}</span>
   <span style="font:800 104px/1 In;letter-spacing:-2px">{name}</span></div>
@@ -221,7 +245,7 @@ def lista(phone, pg):
     ditoo = (f'<div style="width:880px;height:900px;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px rgba(63,51,71,.25)">'
              f'<img src="{b64(ask, "image/png")}" style="width:880px;display:block"></div>')
     return slides(pg, [
-        img(ask) + '<div class="tt" style="top:880px;font-size:88px">juegos diarios que<br>sí merecen la pena 🎯</div>',
+        img(ask) + cap("juegos diarios que<br>sí merecen la pena 🎯", 880, 74),
         card(1, "#6aaa64", "Wordle", "wordle.danielfrg.com", "El clásico, en español. Una palabra de 5 letras y 6 intentos.",
              f'<div style="text-align:center;margin-top:40px">{t("TECLA", "xyxgg")}<br>{t("PERLA", "xgxgg")}<br>{t("BELLA", "ggggg")}</div>'),
         card(2, "#4a90d9", "Worldle", "worldle.teuteuf.fr", "Te enseñan la silueta de un país y tienes que adivinar cuál es.",
@@ -251,10 +275,10 @@ THEMES = [
     dict(title="5 juegos para <mark>la hora del café</mark>", games=["globle", "ditoo", "framed", "wordle", "bandle"]),
 ]
 TOP_CSS = """
-.paper{background:#ecedea;color:#1f2a22}
-.mono{font-family:Mono,monospace;font-weight:700;letter-spacing:6px;color:#4c7a2c;text-transform:uppercase}
-.pill5{display:inline-block;font:500 34px Mono,monospace;letter-spacing:3px;padding:14px 26px;border-radius:999px;background:#f6f6f3;border:2px solid #dcddd8;margin-right:14px;color:#1f2a22}
-mark{background:linear-gradient(transparent 52%,#f3e58a 52%,#f3e58a 92%,transparent 92%);color:inherit;padding:0 6px}
+.paper{background:#f4eee3;color:#141414}
+.mono{font-family:Mono,monospace;font-weight:700;letter-spacing:6px;color:#2b4eff;text-transform:uppercase}
+.pill5{display:inline-block;font:500 34px Mono,monospace;letter-spacing:3px;padding:14px 26px;border-radius:12px;background:#141414;color:#f4eee3;margin-right:14px}
+mark{background:#2b4eff;color:#f4eee3;padding:0 14px;border-radius:10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 """
 
 
@@ -296,23 +320,24 @@ def top5(br, pg):
             shots[k] = site_shot(br, "https://" + g["url"], os.path.join(OUT, f"_{k}.png"))
     games = [k for k in theme["games"] if shots.get(k)]
     n = len(games)
-    cover = f"""<style>{TOP_CSS}</style><div style="position:absolute;inset:0;background:#000"></div>
-<div class="paper" style="position:absolute;left:0;right:0;top:620px;height:680px;padding:70px 70px">
- <div class="mono" style="font-size:40px">JUEGOS DIARIOS · 2026</div>
- <div style="font:800 118px/1.02 In;letter-spacing:-5px;margin-top:40px">{theme["title"]}<span style="color:#6aa33a">.</span></div>
- <div style="position:absolute;left:70px;right:70px;bottom:70px;display:flex;justify-content:space-between;align-items:center">
-  <div><span class="pill5">{n} JUEGOS</span><span class="pill5">GRATIS</span></div><div class="mono" style="font-size:38px">DESLIZA →</div></div>
-</div>"""
+    cover = f"""<style>{TOP_CSS}</style><div class="paper" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:90px;right:90px;top:170px">
+ <div class="mono" style="font-size:40px">MAR.JUEGA · TOP {n}</div>
+ <div style="font:800 560px/0.8 In;letter-spacing:-30px;color:#2b4eff;margin-top:60px;margin-left:-20px">{n}</div>
+ <div style="font:800 120px/1.05 In;letter-spacing:-5px;margin-top:40px">{theme["title"]}</div>
+</div>
+<div style="position:absolute;left:90px;right:90px;bottom:160px;display:flex;justify-content:space-between;align-items:center">
+ <div><span class="pill5">GRATIS</span><span class="pill5">EN EL NAVEGADOR</span></div><div class="mono" style="font-size:40px">DESLIZA →</div></div>"""
     bodies = [cover]
     for i, k in enumerate(games):
         g = GAMES[k]
         pills = "".join(f'<span class="pill5">{p}</span>' for p in g["pills"])
         bodies.append(f"""<style>{TOP_CSS}</style><div class="paper" style="position:absolute;inset:0"></div>
 <div style="position:absolute;left:90px;right:90px;top:120px">
- <div class="mono" style="font-size:58px;letter-spacing:4px">{i + 1:02d} / {n:02d}</div>
- <div style="font:800 136px/1 In;letter-spacing:-6px;margin-top:36px;color:#1f2a22">{g["name"]}<span style="color:{g["color"]}">.</span></div>
- <div class="mono" style="font-size:40px;color:#5d635e;font-weight:500;margin-top:30px">{g["url"]}</div>
- <div style="font:700 50px/1.25 In;color:#7a807b;margin-top:34px;letter-spacing:-1px">{g["desc"]}</div>
+ <div style="display:flex;align-items:baseline;gap:30px"><span style="font:800 170px/1 In;letter-spacing:-8px;color:#2b4eff">{i + 1:02d}</span>
+  <span style="font:800 120px/1 In;letter-spacing:-5px">{g["name"]}</span></div>
+ <div class="mono" style="font-size:38px;color:#141414;font-weight:500;margin-top:30px">↗ {g["url"]}</div>
+ <div style="font:600 48px/1.28 In;color:#4a4640;margin-top:30px;letter-spacing:-1px">{g["desc"]}</div>
  <div style="margin-top:36px">{pills}</div>
 </div>
 <div style="position:absolute;left:0;right:0;top:880px;display:flex;justify-content:center">
@@ -327,7 +352,7 @@ def overlay_png(text, path, top=300, size=84):
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=CHROME)
         pg = b.new_page(viewport={"width": W, "height": H})
-        pg.set_content(f"<html><head><style>{CSS} body{{background:transparent}}</style></head><body><div class='tt' style='top:{top}px;font-size:{size}px'>{text}</div></body></html>")
+        pg.set_content(f"<html><head><style>{CSS} body{{background:transparent}}</style></head><body>{cap(text, top, size)}</body></html>")
         pg.screenshot(path=path, omit_background=True)
         b.close()
     return path
@@ -363,7 +388,7 @@ def partida():
         ctx.close()
         b.close()
     webm = next(os.path.join(rec, f) for f in os.listdir(rec) if f.endswith(".webm"))
-    over = overlay_png(HOOKS[FIELDS.get("hook", 0) % len(HOOKS)], os.path.join(OUT, "_over.png"), top=1180, size=80)
+    over = overlay_png(HOOKS[FIELDS.get("hook", 0) % len(HOOKS)], os.path.join(OUT, "_over.png"), top=1520, size=64)
     mp4 = os.path.join(OUT, "video.mp4")
     # skip the first 2.5 s (page loading), lay the text on top, 30 fps H.264
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "2.5", "-i", webm, "-i", over, "-filter_complex",
@@ -388,7 +413,7 @@ def clip():
     """Laura's own photo or video (from Notion → Clips) with a TikTok-style line, like dartle.net."""
     src = FIELDS["file"]
     text = (FIELDS.get("text") or CLIP_TEXT.get(FIELDS.get("lugar"), "a que no sacas<br>un DITOO 🎈")).replace("\n", "<br>")
-    over = overlay_png(text, os.path.join(OUT, "_over.png"), top=620, size=78)
+    over = overlay_png(text, os.path.join(OUT, "_over.png"), top=640, size=64)
     is_video = src.lower().split("?")[0].endswith((".mp4", ".mov", ".m4v", ".webm"))
     fit = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
     if is_video:
