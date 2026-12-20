@@ -23,7 +23,8 @@ function remember(v: boolean) {
 	}
 }
 
-/** Does the signed-in player own Ditoo+? Signed out → false. Offline → last known answer. */
+/** Does the signed-in player own Ditoo+? Only a real, not-refunded payment counts (test purchases don't).
+ *  Signed out → false. Offline → last known answer. */
 export async function checkPlus(): Promise<boolean> {
 	try {
 		const session = await getSession();
@@ -31,7 +32,7 @@ export async function checkPlus(): Promise<boolean> {
 			remember(false);
 			return false;
 		}
-		const { data, error } = await supabase.from('purchases').select('user_id').eq('user_id', session.user.id).maybeSingle();
+		const { data, error } = await supabase.from('purchases').select('user_id').eq('user_id', session.user.id).eq('product', 'plus').limit(1).maybeSingle();
 		if (error) return cachedPlus();
 		remember(!!data);
 		return !!data;

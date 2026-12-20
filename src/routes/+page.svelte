@@ -150,7 +150,12 @@
 		const newDay = () => {
 			if (dayNumber() !== today && !testDay && !pack && (phase === 'home' || phase === 'end')) location.reload();
 		};
-		const onVisible = () => document.visibilityState === 'visible' && newDay();
+		// coming back to the tab: check again (a refunded Ditoo+ is gone straight away, not only after a reload)
+		const onVisible = () => {
+			if (document.visibilityState !== 'visible') return;
+			newDay();
+			checkPlus().then((v) => (plus = v));
+		};
 		document.addEventListener('visibilitychange', onVisible);
 		const tickCd = () => {
 			newDay();
