@@ -1,4 +1,5 @@
 import type { Daily, Lang } from './types';
+import { phrase } from './phrasing';
 import { parseDay, type RawDay } from '../data/parse';
 import { ES } from '../data/es';
 import { FR } from '../data/fr';
@@ -50,11 +51,11 @@ function promptsFor(lang: Lang, n: number) {
 
 export function getDaily(lang: Lang, n = dayNumber()): Daily {
 	// Solo play works like Krillion: every prompt rewards the rarest correct answer.
-	const prompts = promptsFor(lang, n).map((p) => ({ ...p, type: 'eclipse' as const }));
+	const prompts = promptsFor(lang, n).map((p) => ({ ...p, text: phrase(p.text, lang), type: 'eclipse' as const }));
 	return { number: n, lang, prompts };
 }
 
 /** The same prompts with their original Eco/Eclipse type, for group games. */
 export function getGroupPrompts(lang: Lang, n = dayNumber()) {
-	return promptsFor(lang, n);
+	return promptsFor(lang, n).map((p) => ({ ...p, text: phrase(p.text, lang) }));
 }
