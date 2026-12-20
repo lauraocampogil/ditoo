@@ -49,6 +49,7 @@ async function channels() {
 		const kind = String(i.identifier ?? i.providerIdentifier ?? '');
 		if (acc && kind.startsWith('tiktok')) (map[acc] ??= {}).tiktok = i.id;
 		if (acc && kind.startsWith('instagram')) (map[acc] ??= {}).instagram = { id: i.id, identifier: kind };
+		if (acc && kind.startsWith('youtube')) (map[acc] ??= {}).youtube = i.id;
 	}
 	return map;
 }
@@ -141,6 +142,13 @@ for (const post of due) {
 			console.warn(`  photo post refused (${e.message.slice(0, 120)}) → sending it as a slideshow video`);
 			const video = await upload(slideshow(pngs, join(out, `${base}.mp4`)));
 			res = await send([tiktok([video])]);
+		}
+		// Volume: the same piece also goes to Instagram and (videos) YouTube Shorts when this account has them in Postiz
+		const extra = [];
+		if (c.instagram) extra.push({ integration: { id: c.instagram.id }, value: [{ content: post.caption, image: media }], settings: { __type: c.instagram.identifier, post_type: 'post', collaborators: [] } });
+		if (c.youtube && pngs[0].endsWith('.mp4')) extra.push({ integration: { id: c.youtube }, value: [{ content: post.caption, image: media }], settings: { __type: 'youtube', title: post.caption.split('\n')[0].slice(0, 90) + ' #shorts', type: 'public', tags: [] } });
+		if (extra.length) {
+			try { await send(extra); } catch (e) { if (e.budget) throw e; console.warn(`  Instagram/YouTube copy failed: ${e.message.slice(0, 160)}`); }
 		}
 		const ids = (Array.isArray(res) ? res : [res]).map((x) => x.postId ?? x.id ?? x.group).filter(Boolean).join(', ');
 		await updatePost(post.id, { Status: P.status('Scheduled'), 'Postiz ID': P.text(ids || 'scheduled'), Preview: P.url(media[0]?.path), Error: P.text('') });
