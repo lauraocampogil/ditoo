@@ -8,7 +8,7 @@
 	import { cachedPlus, checkPlus, isOwner } from '../lib/plus';
 	import EndExtras from '../lib/components/EndExtras.svelte';
 	import * as sfx from '../lib/sound';
-	import { score, rankOf, isBanned, findAnswer, suggest, plausible } from '../lib/game/scoring';
+	import { score, rankOf, isBanned, findAnswer, suggest, plausible, aiShare } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
 		import Logo from '../lib/components/Logo.svelte';
@@ -18,7 +18,7 @@
 	import { link } from '../lib/nav';
 	import { PACKS, packPrompts, type PackDef } from '../lib/data/packs';
 	import { syncPlay, loadLive, mergeStreak } from '../lib/sync';
-	import { aiCheck } from '../lib/supabase';
+	import { aiCheck, type AiVerdict } from '../lib/supabase';
 	import type { Daily, Lang, Result, Tier } from '../lib/game/types';
 	import { track } from '../lib/analytics';
 
@@ -277,12 +277,12 @@
 
 	let checking = $state(false);
 	/** AI verdicts asked while the player is still typing, so pressing Enter feels instant. */
-	const early = new Map<string, Promise<{ ok: boolean | null; canonical?: string }>>();
+	const early = new Map<string, Promise<AiVerdict>>();
 	let typingTimer: ReturnType<typeof setTimeout> | undefined;
 	const earlyKey = (text: string, w: string) => `${text}|${w.trim().toLowerCase()}`;
 	function checkEarly(p: NonNullable<typeof prompt>, w: string) {
 		const k = earlyKey(p.text, w);
-		if (!early.has(k)) early.set(k, aiCheck(p.text, w.trim(), lang));
+		if (!early.has(k)) early.set(k, aiCheck(p.text, w.trim(), lang, p.answers.map((a) => a.w)));
 		return early.get(k)!;
 	}
 	function onType() {
@@ -324,8 +324,14 @@
 				checking = false;
 				if (phase !== 'ask' || prompt !== p) return;
 				// AI said yes, or couldn't answer and the word looks real: it counts (never lose a good rare answer)
+				// Same thing as a listed answer (e.g. "cristal" = "vaso"): it scores as that one
+				const twin = v.ok && v.same ? findAnswer(p, v.same) : null;
+				if (twin) {
+					twin.alt = [...(twin.alt ?? []), asked];
+					return submit();
+				}
 				if (v.ok || (v.ok === null && plausible(asked))) {
-					p.answers.push({ w: v.canonical || asked, p: 0.01, alt: [asked] });
+					p.answers.push({ w: v.canonical || asked, p: aiShare(v.rarity, v.ok === true), alt: [asked] });
 					return submit();
 				}
 				track('answer_rejected', { ...mode(), round: i + 1 });

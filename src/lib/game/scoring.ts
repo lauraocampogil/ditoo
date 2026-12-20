@@ -164,3 +164,12 @@ export function plausible(word: string): boolean {
 	if (/[bcdfghjklmnpqrstvwxz]{5,}/.test(letters)) return false;
 	return true;
 }
+
+/**
+ * How common an answer the AI accepted (missing from the lists) is assumed to be, in % of players.
+ * Never an automatic DITOO: that needs real players' counts. Unverified words (AI offline) count as fairly common.
+ */
+export function aiShare(rarity: string | null | undefined, verified: boolean): number {
+	if (!verified) return 4;
+	return rarity === 'common' ? 8 : rarity === 'rare' ? 0.4 : 1.5;
+}

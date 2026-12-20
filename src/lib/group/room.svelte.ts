@@ -1,7 +1,7 @@
 // A group game: the host's browser runs the game and broadcasts its state; the others send answers.
 import { getGroupPrompts } from '../game/daily';
 import { PACKS, packAllPrompts } from '../data/packs';
-import { findAnswer, isBanned, norm, score, plausible } from '../game/scoring';
+import { findAnswer, isBanned, norm, score, plausible, aiShare } from '../game/scoring';
 import type { Lang, PlanetType, Prompt } from '../game/types';
 import { localTransport, supabaseTransport, type Transport } from './transport';
 import { aiCheck, supabase } from '../supabase';
@@ -273,10 +273,12 @@ export class Room {
 		if (!valid() || !p) return;
 		// A real answer missing from the lists: ask the AI (the same check as solo, cached for everyone)
 		if (!findAnswer(p, m.word) && !isBanned(p, m.word)) {
-			const v = await aiCheck(p.text, m.word.trim(), this.state!.lang);
+			const v = await aiCheck(p.text, m.word.trim(), this.state!.lang, p.answers.map((a) => a.w));
 			p = this.prompt();
 			if (!valid() || !p) return;
-			if ((v.ok || (v.ok === null && plausible(m.word))) && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: 0.01, alt: [m.word.trim()] });
+			const twin = v.ok && v.same ? findAnswer(p, v.same) : null;
+			if (twin) twin.alt = [...(twin.alt ?? []), m.word.trim()];
+			else if ((v.ok || (v.ok === null && plausible(m.word))) && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: aiShare(v.rarity, v.ok === true), alt: [m.word.trim()] });
 		}
 		const s = this.state!;
 		const r = s.round!;

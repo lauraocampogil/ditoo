@@ -133,7 +133,7 @@
 	let typing: ReturnType<typeof setTimeout> | undefined;
 	function early(text: string, w: string) {
 		const k = `${text}|${w.toLowerCase()}`;
-		if (!checks.has(k)) checks.set(k, aiCheck(text, w, lang));
+		if (!checks.has(k)) checks.set(k, aiCheck(text, w, lang, room?.prompt()?.answers.map((a) => a.w) ?? []));
 		return checks.get(k)!;
 	}
 	function onType() {
