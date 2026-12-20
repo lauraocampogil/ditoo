@@ -676,7 +676,7 @@
 				<a href={link('/temas/')}>{t(lang, 'nav.themes').toUpperCase()}</a>
 				<a href={link('/mi/')}>{t(lang, 'nav.mine').toUpperCase()}</a>
 			</nav>
-			<p class="foot">{#if pack}{t(lang, 'pack.label', { name: pack.name[lang] })} · <a href={link('/')}>{t(lang, 'nav.game')}</a>{:else}{t(lang, 'mission')} #{daily?.number} · {t(lang, 'next')} {countdown}{/if} · <a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a></p>
+			<p class="foot">{#if pack}{t(lang, 'pack.label', { name: pack.name[lang] })} · <a href={link('/')}>{t(lang, 'nav.game')}</a>{:else}{t(lang, 'mission')} #{daily?.number} · {t(lang, 'next')} {countdown}{/if} · <a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a>{#if lang === 'fr'} · <a href={link('/fr/jeux-quotidiens/')}>Jeux quotidiens</a>{:else} · <a href={link('/como-se-juega/')}>Cómo se juega</a> · <a href={link('/juegos-diarios/')}>Juegos diarios</a>{/if}</p>
 		</div>
 	{/if}
 

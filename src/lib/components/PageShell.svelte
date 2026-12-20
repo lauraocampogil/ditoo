@@ -33,7 +33,7 @@
 		<h1>{title}</h1>
 		{#if sub}<p class="sub">{sub}</p>{/if}
 		{@render children()}
-		<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a> · Unix Creative Studio</p>
+		<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a>{#if lang === 'fr'} · <a href={link('/fr/krillion-en-francais/')}>Krillion en français</a> · <a href={link('/fr/jeux-quotidiens/')}>Jeux quotidiens</a>{:else} · <a href={link('/como-se-juega/')}>Cómo se juega</a> · <a href={link('/juegos-diarios/')}>Juegos diarios</a> · <a href={link('/juegos-como-wordle/')}>Juegos como Wordle</a> · <a href={link('/juegos-para-jugar-en-clase/')}>Juegos para clase</a> · <a href={link('/krillion-en-espanol/')}>Krillion en español</a>{/if} · Unix Creative Studio</p>
 	</main>
 	<svg class="hills" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
 		<g filter="url(#dt-rough2)" stroke="#3f3347" stroke-width="2.5" stroke-linejoin="round">
