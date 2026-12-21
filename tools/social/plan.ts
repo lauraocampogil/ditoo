@@ -34,17 +34,21 @@ const isoWeek = (date: string) => {
 	return Math.ceil(((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7);
 };
 
+// TikTok allows max 5 hashtags. Chosen from TikTok tag data (Dec 2026, views per video / competition):
+// #palabrasraras 116K views/video (3.4K videos) · #juegosenclase 59K (336) · #retomental 53K · #juegodepalabras 41K (7.8K)
+// #krillion 35K (37K videos) · #wordle 38K · #tierlist / #ranking (what @top5webgame uses).
+// #ditoo is taken by another product (Divoom speaker), so the brand tag is #playditoo.
 const TAGS = {
-	diario: '#fyp #ditoo #juegodiario', // short, like @krillion.daily ("Follow for more #fyp #krillion")
-	reto: '#ditoo #reto #wordle #juegosdiarios #trivia #clase',
-	como: '#ditoo #juegodiario #wordle #trivia #juegosonline',
-	lista: '#ditoo #wordle #juegosdiarios #worldle #krillion #trivia',
-	partida: '#ditoo #juegodiario #clase #wordle #trivia #juegos',
-	clip: '#ditoo #clase #juegodiario #wordle #pov #trivia',
-	top5: '#juegosdiarios #wordle #ranking #clase #krillion #juegosonline',
-	tier: '#tierlist #juegosdiarios #ranking #krillion #wordle #clase',
-	parecidos: '#krillion #juegosdiarios #wordle #trivia #clase #ditoo',
-	repaso: '#ditoo #juegodiario #wordle #trivia #juegos #respuestas'
+	diario: '#fyp #playditoo #palabrasraras #juegodepalabras #krillion', // like @krillion.daily: #fyp + brand, plus 3 niche
+	reto: '#fyp #playditoo #retomental #juegodepalabras #juegosenclase',
+	como: '#fyp #playditoo #juegodepalabras #juegosenclase #krillion',
+	lista: '#playditoo #krillion #wordle #juegosonline #juegosenclase',
+	partida: '#fyp #playditoo #juegodepalabras #retomental #palabrasraras',
+	clip: '#fyp #playditoo #juegosenclase #juegodepalabras #retomental',
+	top5: '#krillion #wordle #ranking #juegosenclase #juegosonline', // like @top5webgame
+	tier: '#tierlist #ranking #krillion #wordle #juegosenclase',
+	parecidos: '#krillion #wordle #juegosonline #juegosenclase #playditoo',
+	repaso: '#fyp #playditoo #palabrasraras #juegodepalabras #krillion'
 };
 
 // @playditoo, Monday → Sunday. The reto only on Friday.
