@@ -1,6 +1,7 @@
 // Search pages: one real question people type into Google, answered in short, plain sentences.
 // Chosen from Google Trends (Spain, last 90 days, Dec 2026): "krillion" grew ~10x since October,
 // "krillion español" and "juegos diarios" are rising, "juegos para jugar en clase" has steady interest.
+// Dec 21: "krillion en español" and "krillion unlimited" (people who want more than one game a day) are rising in Spain.
 // Rule: facts only. No invented numbers, no claims about other games beyond what they show on their own site.
 
 export type Faq = { q: string; a: string };
@@ -67,6 +68,7 @@ export const SEO_PAGES: SeoPage[] = [
 		faq: [
 			{ q: '¿Existe Krillion en español?', a: 'Krillion está en inglés. Ditoo es un juego diario parecido que está en español, francés e inglés.' },
 			{ q: '¿Ditoo es gratis?', a: 'Sí. La partida diaria es gratis y se juega en el navegador, sin descargar nada. Ditoo+ (5 € una vez) desbloquea los días pasados y los temas, y quita los anuncios.' },
+			{ q: '¿Se puede jugar más de una partida al día?', a: 'La partida diaria es una sola, como en todo juego diario. Si quieres más, el modo grupo es gratis y puedes jugarlo con amigos cuando quieras. Con Ditoo+ tienes además los días pasados y los temas (cine, comida, deporte…).' },
 			{ q: '¿A qué hora salen las preguntas nuevas?', a: 'A medianoche, en tu hora local.' },
 			{ q: '¿Se puede jugar con amigos?', a: 'Sí: comparas tu resultado con tus amigos o creas una sala en el modo grupo, de 2 a 8 personas.' }
 		],
@@ -170,7 +172,8 @@ export const SEO_PAGES: SeoPage[] = [
 		],
 		faq: [
 			{ q: 'Krillion existe-t-il en français ?', a: 'Krillion est en anglais. Ditoo est un jeu quotidien similaire, en français, espagnol et anglais.' },
-			{ q: 'Ditoo est-il gratuit ?', a: 'Oui, la partie du jour est gratuite et se joue dans le navigateur.' }
+			{ q: 'Ditoo est-il gratuit ?', a: 'Oui, la partie du jour est gratuite et se joue dans le navigateur.' },
+			{ q: 'Peut-on jouer plus d’une partie par jour ?', a: 'La partie du jour est unique, comme dans tout jeu quotidien. Pour jouer plus, le mode groupe est gratuit et se joue avec tes amis quand tu veux. Ditoo+ ajoute les jours passés et les thèmes.' }
 		],
 		cta: 'Jouer à Ditoo',
 		alternates: { es: '/krillion-en-espanol/' }

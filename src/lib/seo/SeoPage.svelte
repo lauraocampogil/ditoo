@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PageShell from '../components/PageShell.svelte';
 	import { link } from '../nav';
-	import type { SeoPage } from './pages';
+	import { SEO_PAGES, type SeoPage } from './pages';
 
 	let { page }: { page: SeoPage } = $props();
 	const SITE = 'https://playditoo.com';
@@ -24,6 +24,8 @@
 				: [])
 		]).replace(/</g, '\\u003c')
 	);
+	// internal links: the other search pages in the same language
+	const related = $derived(SEO_PAGES.filter((p) => p.lang === page.lang && p.path !== page.path));
 	const ctaHref = $derived(page.path.includes('clase') ? link('/grupo/') : link('/'));
 </script>
 
@@ -78,6 +80,13 @@
 		</section>
 
 		<a class="btn pink cta" href={ctaHref}>{page.cta}</a>
+
+		{#if related.length}
+			<nav class="related" aria-label={page.lang === 'fr' ? 'Voir aussi' : 'Ver también'}>
+				<h2>{page.lang === 'fr' ? 'Voir aussi' : 'Ver también'}</h2>
+				<ul>{#each related as r}<li><a href={link(r.path)}>{r.h1}</a></li>{/each}</ul>
+			</nav>
+		{/if}
 	</article>
 </PageShell>
 
@@ -96,5 +105,6 @@
 	.games p { margin: 2px 0; }
 	.meta { font-size: 15px; opacity: 0.7; }
 	details { background: rgba(255, 250, 246, 0.8); border-radius: 14px; padding: 10px 14px; margin: 8px 0; }
+	.related a { color: inherit; }
 	summary { cursor: pointer; font-size: 20px; }
 </style>
