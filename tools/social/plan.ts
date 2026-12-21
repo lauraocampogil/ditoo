@@ -1,5 +1,5 @@
 // What Ditoo's TikTok accounts post each day (no AI: everything comes from the real game).
-//   @ditoo.diario  09:00 every day   — like @krillion.daily: "respuestas", yesterday's mission with one rare answer per question
+//   @ditoo.diario  09:00 every day   — like @krillion.daily: "respuestas" PHOTO carousel (never video), yesterday's mission with one rare answer per question
 //   @playditoo     19:00 every day   — like @dartle.net: gameplay videos, Laura's real clips (class, café…), lists, and the "reto" ONCE a week
 //   @mar.juega     20:30 Mon/Wed/Fri/Sun — like @top5webgame: "top 5 daily games" carousels with the real screen of each game
 import { LAUNCH } from '../../src/lib/game/daily';
@@ -62,9 +62,9 @@ export function planRange(from: string, days: number): Row[] {
 		const off = offset(date);
 		if (n > 1) {
 			rows.push({
-				date, account: 'ditoo.diario', template: 'repaso', at: `${date}T09:00:00${off}`, fields: { day: n - 1 },
-				title: `${date} · ditoo.diario · repaso (vídeo) · misión ${n - 1}`,
-				caption: `Ditoo #${n - 1} · ¿Cuál fue tu respuesta más rara? 👇`, hashtags: TAGS.diario
+				date, account: 'ditoo.diario', template: 'respuestas', at: `${date}T09:00:00${off}`, fields: { day: n - 1 },
+				title: `${date} · ditoo.diario · respuestas · misión ${n - 1}`,
+				caption: `Ditoo #${n - 1} · ¿cuántas habías dicho? 🎈`, hashtags: TAGS.diario
 			});
 		}
 		const wd = new Date(date + 'T12:00:00Z').getUTCDay(); // 0 = Sunday
