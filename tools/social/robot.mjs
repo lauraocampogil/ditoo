@@ -118,6 +118,9 @@ for (const post of due) {
 			}
 		}
 		const pngs = render(template, fields, base);
+		// some templates write their own hook (the rarest answer of the day) → it becomes the first line
+		const hookFile = join(out, base, 'caption.txt');
+		if (existsSync(hookFile)) post.caption = readFileSync(hookFile, 'utf8') + '\n\n' + post.caption.split('\n\n').slice(1).join('\n\n');
 		console.log(`✓ rendered ${base} as ${template} (${pngs.length} file${pngs.length > 1 ? 's' : ''})`);
 		if (dry) continue;
 

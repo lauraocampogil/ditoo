@@ -7,7 +7,7 @@ import { LAUNCH } from '../../src/lib/game/daily';
 export type Row = {
 	date: string;
 	account: 'playditoo' | 'ditoo.diario' | 'mar.juega';
-	template: 'respuestas' | 'reto' | 'como' | 'lista' | 'top5' | 'partida' | 'clip';
+	template: 'respuestas' | 'repaso' | 'reto' | 'como' | 'lista' | 'top5' | 'tier' | 'parecidos' | 'partida' | 'clip';
 	at: string; // ISO with the Brussels offset
 	fields: Record<string, number>;
 	title: string;
@@ -41,11 +41,14 @@ const TAGS = {
 	lista: '#ditoo #wordle #juegosdiarios #worldle #krillion #trivia',
 	partida: '#ditoo #juegodiario #clase #wordle #trivia #juegos',
 	clip: '#ditoo #clase #juegodiario #wordle #pov #trivia',
-	top5: '#juegosdiarios #wordle #ranking #clase #krillion #juegosonline'
+	top5: '#juegosdiarios #wordle #ranking #clase #krillion #juegosonline',
+	tier: '#tierlist #juegosdiarios #ranking #krillion #wordle #clase',
+	parecidos: '#krillion #juegosdiarios #wordle #trivia #clase #ditoo',
+	repaso: '#ditoo #juegodiario #wordle #trivia #juegos #respuestas'
 };
 
 // @playditoo, Monday → Sunday. The reto only on Friday.
-const PLAYDITOO: Row['template'][] = ['partida', 'clip', 'lista', 'clip', 'reto', 'partida', 'como'];
+const PLAYDITOO: Row['template'][] = ['partida', 'parecidos', 'clip', 'lista', 'reto', 'partida', 'como'];
 const TOP5_DAYS = [1, 3, 5, 0];
 const TOP5_CAPTIONS = ['¿me falta alguno? 👀', '¿estás de acuerdo?', '¿cuál es tu favorito?', '¿alguno más que debería probar?'];
 const PARTIDA_CAPTIONS = ['¿tú qué habrías dicho? 👀', 'lo obvio aquí no vale 🎈', 'playditoo.com · 7 preguntas al día', '¿hasta dónde llegas tú?'];
@@ -59,9 +62,9 @@ export function planRange(from: string, days: number): Row[] {
 		const off = offset(date);
 		if (n > 1) {
 			rows.push({
-				date, account: 'ditoo.diario', template: 'respuestas', at: `${date}T09:00:00${off}`, fields: { day: n - 1 },
-				title: `${date} · ditoo.diario · respuestas · misión ${n - 1}`,
-				caption: `Ditoo #${n - 1} · ¿cuántas habías dicho? 🎈`, hashtags: TAGS.diario
+				date, account: 'ditoo.diario', template: 'repaso', at: `${date}T09:00:00${off}`, fields: { day: n - 1 },
+				title: `${date} · ditoo.diario · repaso (vídeo) · misión ${n - 1}`,
+				caption: `Ditoo #${n - 1} · ¿Cuál fue tu respuesta más rara? 👇`, hashtags: TAGS.diario
 			});
 		}
 		const wd = new Date(date + 'T12:00:00Z').getUTCDay(); // 0 = Sunday
@@ -77,6 +80,7 @@ export function planRange(from: string, days: number): Row[] {
 		else if (template === 'partida') { fields.day = past; fields.hook = n % 4; caption = PARTIDA_CAPTIONS[n % 4]; }
 		else if (template === 'clip') { fields.hook = n % 6; caption = CLIP_CAPTIONS[n % 4]; } // the robot picks Laura's next unused clip
 		else if (template === 'como') caption = 'el juego diario donde lo obvio no vale 🎈 playditoo.com';
+		else if (template === 'parecidos') caption = 'juegos como Krillion que sí merecen la pena 🎯 ¿cuál me falta? 👇';
 		else caption = '¿cuál te falta? 🎯';
 		rows.push({
 			date, account: 'playditoo', template, at: `${date}T19:00:00${off}`, fields,
@@ -86,8 +90,8 @@ export function planRange(from: string, days: number): Row[] {
 		if (TOP5_DAYS.includes(wd)) {
 			const theme = (week * 4 + TOP5_DAYS.indexOf(wd)) % 5;
 			rows.push({
-				date, account: 'mar.juega', template: 'top5', at: `${date}T20:30:00${off}`, fields: { theme, day: Math.max(1, n - 1) },
-				title: `${date} · mar.juega · top5 · tema ${theme + 1}`, caption: TOP5_CAPTIONS[n % 4], hashtags: TAGS.top5
+				date, account: 'mar.juega', template: wd === 0 ? 'tier' : 'top5', at: `${date}T20:30:00${off}`, fields: { theme, day: Math.max(1, n - 1) },
+				title: `${date} · mar.juega · ${wd === 0 ? 'tier list' : `top5 · tema ${theme + 1}`}`, caption: wd === 0 ? '¿cuál subirías de nivel? 👇' : TOP5_CAPTIONS[n % 4], hashtags: wd === 0 ? TAGS.tier : TAGS.top5
 			});
 		}
 	}
