@@ -428,6 +428,96 @@ def clip():
     return [out]
 
 
+# ---------------- tier list (top5webgame's 124K format) and "Krillion-like games" list (dartle's best) ----------------
+MORE = {
+    "plain": dict(name="Plain", url="playplain.app", color="#5b6cff", desc="Siete objetivos y un avión: cuanto más cerca, más subes.", pills=["GRATIS", "EN INGLÉS"]),
+    "farflung": dict(name="Farflung", url="farflung.game", color="#2e86de", desc="Un país por pregunta: cuanto más raro, más lejos llegas.", pills=["GRATIS", "EN INGLÉS"]),
+    "dartle": dict(name="Dartle", url="dartle.net", color="#e17055", desc="Elige tres respuestas y apunta a sumar exactamente 100.", pills=["GRATIS", "EN INGLÉS"]),
+    "dailyholes": dict(name="Daily Holes", url="dailyholes.com", color="#00b894", desc="Un mini campo de golf nuevo cada día.", pills=["GRATIS"]),
+    "roadle": dict(name="Roadle", url="roadle.app", color="#fdcb6e", desc="Un viaje por carretera con respuestas raras.", pills=["GRATIS", "EN INGLÉS"]),
+    "skillion": dict(name="Skillion", url="skillion.net", color="#d63031", desc="Al revés: ves las respuestas y adivinas la pregunta.", pills=["GRATIS", "EN INGLÉS"]),
+    "kabloom": dict(name="Kabloom", url="kabloom.io", color="#e84393", desc="Sube el volcán respondiendo preguntas de cultura.", pills=["GRATIS", "EN INGLÉS"]),
+    "chartered": dict(name="Chartered", url="playchartered.com", color="#a29bfe", desc="Sitúa momentos de la historia en el mapa.", pills=["GRATIS", "EN INGLÉS"]),
+}
+GAMES.update(MORE)
+TIERS = [  # @mar.juega's own opinion; Ditoo is Laura's game (the bio says so)
+    ("S", "#2b4eff", "imprescindibles", ["krillion", "ditoo"]),
+    ("A", "#ff7a59", "casi perfectos", ["farflung", "dartle", "skillion", "worldle"]),
+    ("B", "#f6c344", "muy buenos", ["globle", "wordle", "kabloom", "framed"]),
+    ("C", "#9fd8a8", "para un día flojo", ["bandle", "chartered", "waffle"]),
+]
+
+
+def tier():
+    """@mar.juega · tier list of daily games (own design: cream, ink, cobalt)."""
+    rows = "".join(
+        f'<div style="display:flex;align-items:stretch;margin-bottom:16px"><div style="width:130px;background:{c};color:#fff;font:800 80px/1 In;display:flex;align-items:center;justify-content:center;border-radius:20px 0 0 20px">{t}</div>'
+        f'<div style="flex:1;background:#fff;border-radius:0 20px 20px 0;padding:22px;display:flex;flex-wrap:wrap;gap:12px">'
+        + "".join(f'<span style="font:700 38px In;background:#f4eee3;border-radius:12px;padding:10px 18px">{GAMES[k]["name"]}</span>' for k in ks)
+        + "</div></div>" for t, c, _, ks in TIERS)
+    bodies = [f"""<style>{TOP_CSS}</style><div class="paper" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:80px;right:80px;top:150px">
+ <div class="mono" style="font-size:38px">TIER LIST · SIN FILTRO</div>
+ <div style="font:800 112px/1.0 In;letter-spacing:-5px;margin:30px 0 60px">juegos diarios, <mark>ordenados</mark> por alguien que los juega todos</div>
+ {rows}
+</div>"""]
+    for t, c, label, ks in TIERS:
+        cards = "".join(f"""<div style="display:flex;gap:30px;align-items:flex-start;margin-bottom:46px">
+ <div style="width:24px;height:120px;border-radius:12px;background:{GAMES[k]['color']}"></div>
+ <div><div style="font:800 80px/1 In;letter-spacing:-3px">{GAMES[k]['name']}</div>
+ <div class="mono" style="font-size:32px;font-weight:500;color:#141414;margin-top:12px">↗ {GAMES[k]['url']}</div>
+ <div style="font:600 42px/1.25 In;color:#4a4640;margin-top:14px">{GAMES[k]['desc']}</div></div></div>""" for k in ks)
+        bodies.append(f"""<style>{TOP_CSS}</style><div class="paper" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:90px;right:90px;top:140px">
+ <div style="font:800 300px/0.85 In;color:{c};letter-spacing:-10px">{t}</div>
+ <div style="font:800 70px In;letter-spacing:-2px;margin:20px 0 80px">{label}</div>
+ {cards}
+</div>""")
+    bodies.append(f"""<style>{TOP_CSS}</style><div class="paper" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:90px;right:90px;top:700px">
+ <div class="mono" style="font-size:40px">TU TURNO</div>
+ <div style="font:800 140px/0.95 In;letter-spacing:-6px;margin-top:30px">¿cuál <mark>subirías</mark> de nivel?</div>
+</div>""")
+    return bodies
+
+
+KRILLION_LIKE = ["krillion", "ditoo", "farflung", "dartle", "skillion"]
+
+
+def parecidos(pg):
+    """@playditoo · dartle's best post ("krillion copies that are actually good"), in Spanish, Ditoo's own look."""
+    phone = pg.context.browser.new_page(viewport={"width": 432, "height": 768}, device_scale_factor=2.5, locale="es-ES")
+    open_day(phone, FIELDS.get("day", 2))
+    shots = {"ditoo": shot(phone, "_ditoo.png")}
+    phone.close()
+    for k in KRILLION_LIKE:
+        f = os.path.join(os.path.dirname(__file__), "shots", k + ".jpg")  # real screens, captured from each game's site
+        if os.path.exists(f):
+            shots[k] = f
+
+    def card(i, k):
+        g = GAMES[k]
+        pic = shots.get(k)
+        vis = (f'<div style="position:absolute;left:90px;right:90px;top:960px;bottom:120px;border-radius:40px;overflow:hidden;box-shadow:0 30px 60px rgba(46,36,51,.22)">'
+               f'<img src="{b64(pic, "image/png" if pic.endswith(".png") else "image/jpeg")}" style="width:100%;height:100%;object-fit:cover;object-position:top"></div>') if pic else ""
+        return f"""<div class="lilac"></div>{vis}
+<div style="position:absolute;left:90px;right:90px;top:150px">
+ <div class="lab">{i:02d} / {len(KRILLION_LIKE):02d}</div>
+ <div style="font:800 150px/0.95 In;letter-spacing:-6px;margin-top:30px;color:#2e2433">{g['name']}<span style="color:{g['color']}">.</span></div>
+ <div style="font:500 40px Mono,monospace;color:#6b5a78;margin-top:24px">↗ {g['url']}</div>
+ <div style="font:700 56px/1.25 In;color:#2e2433;margin-top:40px">{g['desc']}</div>
+ <div style="margin-top:40px">{"".join(f'<span style="display:inline-block;font:700 32px Mono,monospace;letter-spacing:3px;background:#2e2433;color:#fff;border-radius:12px;padding:12px 22px;margin-right:12px">{p}</span>' for p in g['pills'])}</div>
+</div>"""
+    bodies = ["""<div class="ink"></div>
+<div style="position:absolute;left:90px;right:90px;top:640px">
+ <div class="lab">SI TE GUSTA KRILLION</div>
+ <div style="font:800 150px/0.95 In;letter-spacing:-6px;margin-top:40px;color:#fff6ee">juegos como Krillion que sí merecen la pena.</div>
+ <div style="font:500 42px Mono,monospace;color:#bcaecb;margin-top:50px">desliza →</div>
+</div>"""]
+    bodies += [card(i + 1, k) for i, k in enumerate(KRILLION_LIKE)]
+    return slides(pg, bodies)
+
+
 def main():
     if TEMPLATE == "respuestas":
         out = respuestas()
@@ -440,7 +530,14 @@ def main():
             b = pw.chromium.launch(executable_path=CHROME)
             phone = b.new_page(viewport={"width": 432, "height": 768}, device_scale_factor=2.5, locale="es-ES")
             pg = b.new_page(viewport={"width": W, "height": H})
-            out = top5(b, pg) if TEMPLATE == "top5" else {"reto": reto, "como": como, "lista": lista}[TEMPLATE](phone, pg)
+            if TEMPLATE == "top5":
+                out = top5(b, pg)
+            elif TEMPLATE == "tier":
+                out = slides(pg, tier())
+            elif TEMPLATE == "parecidos":
+                out = parecidos(pg)
+            else:
+                out = {"reto": reto, "como": como, "lista": lista}[TEMPLATE](phone, pg)
             b.close()
     for f in os.listdir(OUT):
         if f.startswith("_"):
