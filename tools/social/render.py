@@ -125,7 +125,11 @@ def respuestas():
     data = export(FIELDS["day"])
     tmp = os.path.join(OUT, "_day.json")
     json.dump(data, open(tmp, "w"), ensure_ascii=False)
-    subprocess.run([sys.executable, os.path.join(ROOT, "scripts/video/daily_carousel.py"), tmp, OUT, "", "fandom"], cwd=ROOT, check=True)
+    import datetime
+    meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    d = datetime.date(2026, 12, 16) + datetime.timedelta(days=FIELDS["day"] - 1)  # mission 1 = 16 Dec 2026 (LAUNCH)
+    fecha = f"{d.day} de {meses[d.month - 1]}"
+    subprocess.run([sys.executable, os.path.join(ROOT, "scripts/video/daily_carousel.py"), tmp, OUT, fecha, "fandom"], cwd=ROOT, check=True)
     os.remove(tmp)
     for f in ("texto.json",):
         if os.path.exists(os.path.join(OUT, f)):

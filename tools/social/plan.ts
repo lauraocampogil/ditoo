@@ -35,7 +35,7 @@ const isoWeek = (date: string) => {
 };
 
 const TAGS = {
-	diario: '#ditoo #juegodiario #wordle #trivia #juegos #respuestas',
+	diario: '#fyp #ditoo #juegodiario', // short, like @krillion.daily ("Follow for more #fyp #krillion")
 	reto: '#ditoo #reto #wordle #juegosdiarios #trivia #clase',
 	como: '#ditoo #juegodiario #wordle #trivia #juegosonline',
 	lista: '#ditoo #wordle #juegosdiarios #worldle #krillion #trivia',
@@ -64,7 +64,7 @@ export function planRange(from: string, days: number): Row[] {
 			rows.push({
 				date, account: 'ditoo.diario', template: 'respuestas', at: `${date}T09:00:00${off}`, fields: { day: n - 1 },
 				title: `${date} · ditoo.diario · respuestas · misión ${n - 1}`,
-				caption: `Ditoo #${n - 1} · ¿cuántas habías dicho? 🎈`, hashtags: TAGS.diario
+				caption: 'Sígueme para más 🎈', hashtags: TAGS.diario
 			});
 		}
 		const wd = new Date(date + 'T12:00:00Z').getUTCDay(); // 0 = Sunday
