@@ -518,6 +518,93 @@ def parecidos(pg):
     return slides(pg, bodies)
 
 
+# ---------------- @ditoo.diario · daily walkthrough video (thedailykrillionanswers' 206K format) ----------------
+REPASO_JS = r"""
+const D = window.DATA, Q = 7.2, INTRO = 2.6, OUTRO = 3.2;
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function words(text, t, start, per) {
+  const w = text.split(' ');
+  const n = Math.max(0, Math.min(w.length, Math.floor((t - start) / per) + 1));
+  return w.map((x, i) => `<span style="opacity:${i < n ? 1 : 0.28};${i === n - 1 ? 'background:#ffd55a;color:#2e2433;border-radius:10px;padding:0 8px' : ''}">${x}</span>`).join(' ');
+}
+window.frame = (t) => {
+  const st = document.getElementById('st');
+  for (const c of document.querySelectorAll('.cl')) c.style.transform = `translateX(${((t * c.dataset.v + c.dataset.v * 37) % 1400) - 250}px)`;
+  let h = '';
+  if (t < INTRO) {
+    h = `<div class="sub" style="top:1240px">${words('Vamos con las respuestas de hoy.', t, 0.2, 0.32)}</div>
+         <div class="big" style="opacity:${ease(t / 0.6)}">Ditoo #${D.number}</div>`;
+  } else if (t < INTRO + Q * D.qs.length) {
+    const i = Math.floor((t - INTRO) / Q), q = D.qs[i], lt = t - INTRO - i * Q;
+    const dots = D.qs.map((_, k) => `<span style="display:inline-block;width:${k === i ? 70 : 34}px;height:14px;border-radius:7px;margin-right:8px;background:${k <= i ? '#e8609f' : 'rgba(46,36,51,.18)'}"></span>`).join('');
+    const bub = q.common.map((a, k) => { const o = ease((lt - 0.9 - k * 0.55) / 0.4); const pos = [[120, 760], [560, 880], [200, 1010]][k];
+      return `<div class="bub" style="left:${pos[0]}px;top:${pos[1] + (1 - o) * 40}px;opacity:${o * (lt > 4.1 ? 0.45 : 1)}">${a}</div>`; }).join('');
+    const ro = ease((lt - 4.2) / 0.45);
+    const rare = `<div class="rare" style="opacity:${ro};transform:scale(${0.8 + 0.2 * ro})">${q.rare.w}<span>+${q.rare.pts}</span></div>`;
+    const cap = lt < 4.1 ? `La mayoría dijo ${q.common.join(', ')}.` : `Pero casi nadie dice… ${q.rare.w}.`;
+    h = `<div class="top"><div><div class="lab">PREGUNTA ${i + 1} / ${D.qs.length}</div><div style="margin-top:14px">${dots}</div></div><div class="pill">DITOO #${D.number}</div></div>
+         <div class="card" style="opacity:${ease(lt / 0.4)}"><div class="lab" style="color:#8d7c9b">PREGUNTA ${i + 1} DE ${D.qs.length}</div><div class="qt">${q.text}</div></div>
+         ${bub}${rare}<div class="sub" style="top:1500px">${words(cap, lt, lt < 4.1 ? 0.9 : 4.2, 0.3)}</div>`;
+  } else {
+    const lt = t - INTRO - Q * D.qs.length;
+    h = `<div class="big" style="top:640px;font-size:120px;opacity:${ease(lt / 0.5)}">¿Cuál fue tu respuesta más rara?</div>
+         <div class="sub" style="top:1240px">${words('Cuéntamelo en comentarios 👇 playditoo.com', lt, 0.4, 0.3)}</div>`;
+  }
+  st.innerHTML = h;
+};
+"""
+REPASO_CSS = """
+body{background:linear-gradient(180deg,#bfe0ff 0%,#d9ccf5 55%,#f6d6e6 100%)}
+.cl{position:absolute;opacity:.85}
+.top{position:absolute;left:80px;right:80px;top:120px;display:flex;justify-content:space-between;align-items:flex-start}
+.lab{font:700 34px Mono,monospace;letter-spacing:5px;color:#2e2433}
+.pill{font:700 30px Mono,monospace;letter-spacing:3px;background:#2e2433;color:#fff;border-radius:999px;padding:14px 26px}
+.card{position:absolute;left:80px;right:80px;top:300px;background:rgba(255,255,255,.72);border:3px solid rgba(46,36,51,.12);border-radius:40px;padding:44px 50px}
+.qt{font:400 92px/1.05 PH;color:#2e2433;margin-top:16px}
+.bub{position:absolute;font:400 64px PH;color:#2e2433;background:rgba(255,255,255,.6);border:3px dashed rgba(46,36,51,.25);border-radius:999px;padding:14px 40px}
+.rare{position:absolute;left:0;right:0;top:1180px;margin:0 auto;width:fit-content;font:400 96px PH;color:#2e2433;background:#ffd55a;border-radius:36px;padding:20px 54px;box-shadow:0 14px 0 rgba(46,36,51,.18)}
+.rare span{font:800 54px In;color:#e8609f;margin-left:28px}
+.sub{position:absolute;left:90px;right:90px;text-align:center;font:800 62px/1.3 In;color:#fff;background:rgba(46,36,51,.82);border-radius:30px;padding:26px 34px}
+.big{position:absolute;left:80px;right:80px;top:700px;text-align:center;font:400 170px/1 PH;color:#2e2433}
+"""
+
+
+def repaso():
+    data = export(FIELDS["day"])
+    qs = []
+    for p in data["prompts"]:
+        ans = p["answers"]
+        common = [a["w"] for a in sorted(ans, key=lambda a: -a["p"])[:3]]
+        rare = max((a for a in ans if a["w"] not in common), key=lambda a: (a["pts"], -a["p"]))
+        qs.append({"text": p["text"], "common": common, "rare": {"w": rare["w"], "pts": rare["pts"]}})
+    payload = json.dumps({"number": FIELDS["day"], "qs": qs}, ensure_ascii=False)
+    clouds = "".join(f'<svg class="cl" data-v="{v}" style="top:{y}px;width:{w}px" viewBox="0 0 100 46"><path d="M10 40 C 0 40 0 24 14 24 C 14 10 34 6 40 18 C 46 4 70 6 70 22 C 86 18 96 40 80 40 Z" fill="#fff" stroke="#3f3347" stroke-width="2"/></svg>'
+                     for v, y, w in [(18, 160, 220), (11, 560, 160), (25, 1380, 260), (14, 1720, 180)])
+    html = f"<html><head><style>{CSS}{REPASO_CSS}</style></head><body>{clouds}<div id='st'></div><script>window.DATA={payload};{REPASO_JS}</script></body></html>"
+    total = 2.6 + 7.2 * len(qs) + 3.2
+    fps = 24
+    frames = os.path.join(OUT, "_frames")
+    os.makedirs(frames, exist_ok=True)
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path=CHROME)
+        pg = b.new_page(viewport={"width": W, "height": H})
+        pg.set_content(html)
+        pg.wait_for_timeout(500)
+        for i in range(int(total * fps)):
+            pg.evaluate(f"frame({i / fps})")
+            pg.screenshot(path=os.path.join(frames, f"{i:05d}.jpg"), type="jpeg", quality=90)
+        b.close()
+    mp4 = os.path.join(OUT, "video.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames, "%05d.jpg"),
+                    "-vf", "format=yuv420p", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", mp4], check=True)
+    import shutil
+    shutil.rmtree(frames, ignore_errors=True)
+    hook = qs[max(range(len(qs)), key=lambda k: qs[k]["rare"]["pts"])]
+    with open(os.path.join(OUT, "caption.txt"), "w") as f:
+        f.write(f"Ditoo #{FIELDS['day']}: ¿«{hook['rare']['w']}» para «{hook['text']}»? sí cuenta, y casi nadie lo dice 🎈 ¿Cuál fue tu respuesta más rara? 👇")
+    return [mp4]
+
+
 def main():
     if TEMPLATE == "respuestas":
         out = respuestas()
@@ -525,6 +612,8 @@ def main():
         out = partida()
     elif TEMPLATE == "clip":
         out = clip()
+    elif TEMPLATE == "repaso":
+        out = repaso()
     else:
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path=CHROME)
