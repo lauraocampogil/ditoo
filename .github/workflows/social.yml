@@ -50,6 +50,7 @@ jobs:
           npm i --no-save tsx
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji libcairo2
           pip install --quiet --break-system-packages playwright cairocffi cairosvg
+          python3 -m playwright install --with-deps chromium ffmpeg
           mkdir -p ~/.fonts && cp tools/social/fonts/* ~/.fonts/ && fc-cache -f
       - name: Build and serve the game
         run: |
