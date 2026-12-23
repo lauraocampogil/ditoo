@@ -166,6 +166,14 @@ export function plausible(word: string): boolean {
 }
 
 /**
+ * Used only when the AI judge can't answer: a real-looking word counts, unless Ditoo already knows it
+ * as an answer to some other prompt (e.g. "tortuga" for "algo que se lleva en la cabeza"): that one is off-topic.
+ */
+export function fallbackOk(word: string): boolean {
+	return plausible(word) && !knownWord(word);
+}
+
+/**
  * How common an answer the AI accepted (missing from the lists) is assumed to be, in % of players.
  * Never an automatic DITOO: that needs real players' counts. Unverified words (AI offline) count as fairly common.
  */

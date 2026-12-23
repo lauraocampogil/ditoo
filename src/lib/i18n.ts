@@ -6,6 +6,7 @@ type Dict = Record<string, string>;
 
 const es: Dict = {
 	unknownWord: 'No vale. ¡Sigue!',
+	tryAgain: 'Error: «{w}» no encaja. Intenta otra cosa',
 	didYouMean: '¿Querías decir',
 	topSaid: 'LO QUE MÁS DIJO LA GENTE',
 	everyone: 'TODO EL MUNDO',
@@ -102,6 +103,7 @@ const es: Dict = {
 
 const fr: Dict = {
 	unknownWord: 'Raté. Continue !',
+	tryAgain: 'Erreur : « {w} » ne colle pas. Essaie autre chose',
 	didYouMean: 'Tu voulais dire',
 	topSaid: 'CE QUE LES GENS ONT LE PLUS DIT',
 	everyone: 'TOUT LE MONDE',
@@ -198,6 +200,7 @@ const fr: Dict = {
 
 const en: Dict = {
 	unknownWord: 'Nope. Keep going!',
+	tryAgain: 'Error: “{w}” doesn’t fit. Try something else',
 	didYouMean: 'Did you mean',
 	topSaid: 'WHAT PEOPLE SAID MOST',
 	everyone: 'EVERYONE',

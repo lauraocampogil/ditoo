@@ -8,7 +8,7 @@
 	import { cachedPlus, checkPlus, isOwner } from '../lib/plus';
 	import EndExtras from '../lib/components/EndExtras.svelte';
 	import * as sfx from '../lib/sound';
-	import { score, rankOf, isBanned, findAnswer, suggest, plausible, aiShare } from '../lib/game/scoring';
+	import { score, rankOf, isBanned, findAnswer, suggest, fallbackOk, aiShare } from '../lib/game/scoring';
 	import { simulateTotals, percentile, curvePath, shareImage, TIER_FILL } from '../lib/game/results';
 	import { load, save, finishDay, liveStreak, type Saved } from '../lib/game/storage';
 		import Logo from '../lib/components/Logo.svelte';
@@ -339,12 +339,12 @@
 					twin.alt = [...(twin.alt ?? []), asked];
 					return submit();
 				}
-				if (v.ok || (v.ok === null && plausible(asked))) {
+				if (v.ok || (v.ok === null && fallbackOk(asked))) {
 					p.answers.push({ w: v.canonical || asked, p: aiShare(v.rarity, v.ok === true), alt: [asked] });
 					return submit();
 				}
 				track('answer_rejected', { ...mode(), round: i + 1 });
-				err = t(lang, 'unknownWord', { w: asked });
+				err = t(lang, 'tryAgain', { w: asked });
 				if (saved.settings.clearRejected) answer = '';
 				else inputEl?.select();
 				return;

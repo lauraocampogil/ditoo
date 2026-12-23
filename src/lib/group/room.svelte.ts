@@ -1,7 +1,7 @@
 // A group game: the host's browser runs the game and broadcasts its state; the others send answers.
 import { getGroupPrompts } from '../game/daily';
 import { PACKS, packAllPrompts } from '../data/packs';
-import { findAnswer, isBanned, norm, score, plausible, aiShare } from '../game/scoring';
+import { findAnswer, isBanned, norm, score, fallbackOk, aiShare } from '../game/scoring';
 import type { Lang, PlanetType, Prompt } from '../game/types';
 import { localTransport, supabaseTransport, type Transport } from './transport';
 import { aiCheck, supabase } from '../supabase';
@@ -278,7 +278,7 @@ export class Room {
 			if (!valid() || !p) return;
 			const twin = v.ok && v.same ? findAnswer(p, v.same) : null;
 			if (twin) twin.alt = [...(twin.alt ?? []), m.word.trim()];
-			else if ((v.ok || (v.ok === null && plausible(m.word))) && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: aiShare(v.rarity, v.ok === true), alt: [m.word.trim()] });
+			else if ((v.ok || (v.ok === null && fallbackOk(m.word))) && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: aiShare(v.rarity, v.ok === true), alt: [m.word.trim()] });
 		}
 		const s = this.state!;
 		const r = s.round!;
