@@ -258,7 +258,7 @@
 	</div>
 {/snippet}
 
-<PageShell {lang} eyebrow={t(lang, 'g.eyebrow')} title={s ? title : t(lang, 'g.title')}>
+<PageShell {lang} eyebrow={t(lang, 'g.eyebrow')} title={s ? title : t(lang, 'g.title')} compact={!!s && s.phase !== 'lobby'}>
 	{#if !room}
 		{#if invited}
 			<section class="card invite">
@@ -347,21 +347,15 @@
 		{/if}
 
 		{#if (s.phase === 'ask' || s.phase === 'reveal') && r}
-			<!-- round bar -->
-			<div class="bar">
-				<span>{t(lang, 'g.round', { n: r.n, t: ROUNDS })}</span>
+			<!-- one compact bar: round, mode, tries, time -->
+			<div class="hud" class:eco class:ecl={!eco}>
+				<span class="rd">{r.n}/{ROUNDS}</span>
+				<span class="md"><span aria-hidden="true">{eco ? '🔁' : '🌑'}</span> {t(lang, eco ? 'g.ecoName' : 'g.eclipseName')}</span>
 				<span class="tries">{#each [1, 2, 3] as k}<i class:on={k <= r.attempt}></i>{/each}</span>
 				{#if s.phase === 'ask'}<span class="secs" class:low={left <= 5}>{left}</span>{/if}
 			</div>
-			<!-- the mode, impossible to miss -->
-			<div class="banner" class:eco class:ecl={!eco}>
-				<span class="ico" aria-hidden="true">{eco ? '🔁' : '🌑'}</span>
-				<div>
-					<b>{t(lang, eco ? 'g.ecoName' : 'g.eclipseName')}</b>
-					<span>{t(lang, eco ? 'g.ecoBig' : 'g.eclipseBig')}</span>
-				</div>
-			</div>
 			<section class="card ask">
+				<p class="rule">{t(lang, eco ? 'g.ecoBig' : 'g.eclipseBig')}</p>
 				<h2 class="q">{r.text}</h2>
 				{#if s.phase === 'ask' && r.attempt > 1 && prevWords.length}
 					<div class="prev">
@@ -381,12 +375,12 @@
 					<p class="outcome">{t(lang, `g.${s.reveal.outcome}`)}</p>
 				{/if}
 			</section>
-			{@render arena()}
 			{#if s.phase === 'ask'}
 				{#if myTurn}
+					<!-- right under the question, so the keyboard never hides it -->
 					<div class="dock">
 						<form class="field" onsubmit={(e) => { e.preventDefault(); send(); }}>
-							<input bind:this={inputEl} bind:value={word} oninput={onType} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" />
+							<input bind:this={inputEl} bind:value={word} oninput={onType} placeholder={t(lang, 'placeholder')} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" enterkeyhint="send" />
 							<button class="btn" type="submit">{t(lang, 'g.send')}</button>
 						</form>
 						{#if hint}<button class="sugg" onclick={useHint}>{t(lang, 'didYouMean')} <b>{hint}</b>?</button>{/if}
@@ -397,7 +391,9 @@
 				{:else}
 					<p class="note">{t(lang, 'g.notYou')}</p>
 				{/if}
-			{:else if room.isHost}
+			{/if}
+			{@render arena()}
+			{#if s.phase === 'reveal' && room.isHost}
 				<button class="btn wide" onclick={() => room?.continue()}>{t(lang, 'g.next')} →</button>
 			{/if}
 		{/if}
@@ -462,20 +458,20 @@
 	.go { font-size: 20px !important; }
 
 	/* round */
-	.bar { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 15px; letter-spacing: 0.1em; color: #6e5d74; }
+	.hud { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 8px 14px; border: 2.5px solid #3f3347; border-radius: 18px; box-shadow: 0 4px 0 rgba(63, 51, 71, 0.2); }
+	.hud.eco { background: #f6c75f; }
+	.hud.ecl { background: #b7a5ea; }
+	.hud .rd { font-size: 17px; letter-spacing: 0.06em; }
+	.hud .md { flex: 1; font-size: 19px; letter-spacing: 0.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.hud .secs { min-width: 36px; font-size: 28px; }
+	.rule { margin: 0 !important; font-size: 15px !important; color: #8a6f8f !important; }
 	.tries { display: flex; gap: 5px; }
 	.tries i { width: 10px; height: 10px; border: 2px solid #3f3347; border-radius: 50%; }
 	.tries i.on { background: #3f3347; }
 	.secs { min-width: 44px; font-size: 30px; line-height: 1; text-align: right; color: #3f3347; }
 	.secs.low { color: #e8738a; animation: pulse 0.5s ease-in-out infinite alternate; }
-	.banner { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 16px; border: 2.5px solid #3f3347; border-radius: 20px; box-shadow: 0 5px 0 rgba(63, 51, 71, 0.2); animation: drop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
-	.banner.eco { background: #f6c75f; }
-	.banner.ecl { background: #b7a5ea; }
-	.banner .ico { font-size: 30px; }
-	.banner b { display: block; font-size: 24px; font-weight: 400; letter-spacing: 0.12em; line-height: 1; }
-	.banner span { font-size: 19px; }
-	.ask { margin-top: 12px !important; }
-	.q { font-size: 30px !important; line-height: 1.15; }
+	.ask { margin-top: 10px !important; padding: 16px 18px !important; }
+	.q { margin-top: 4px !important; font-size: 28px !important; line-height: 1.15; }
 	.outcome { margin-top: 10px !important; font-size: 22px !important; color: #3f3347 !important; }
 	.prev { margin-top: 14px; padding-top: 12px; border-top: 1.5px dashed rgba(63, 51, 71, 0.3); }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -511,7 +507,7 @@
 	.dots i:nth-child(2) { animation-delay: 0.15s; }
 	.dots i:nth-child(3) { animation-delay: 0.3s; }
 
-	.dock { position: sticky; bottom: 12px; z-index: 5; margin-top: 14px; padding: 12px 16px; border: 2.5px solid #3f3347; border-radius: 22px; background: #fffaf6; box-shadow: 0 10px 24px rgba(63, 51, 71, 0.18); }
+	.dock { position: relative; z-index: 5; margin-top: 10px; padding: 12px 16px; border: 2.5px solid #3f3347; border-radius: 22px; background: #fffaf6; box-shadow: 0 10px 24px rgba(63, 51, 71, 0.18); }
 	.field { display: flex; align-items: center; gap: 10px; }
 	.field input { flex: 1; min-width: 0; height: 48px; border: 0; border-bottom: 2px solid #3f3347; background: transparent; color: #3f3347; font: 400 22px 'Patrick Hand', sans-serif; outline: none; }
 	.field :global(.btn) { margin: 0; padding: 10px 18px; }
@@ -525,6 +521,22 @@
 	.rank li.me { outline: 2px solid #3f3347; }
 	.rank b { font-weight: 400; font-size: 22px; }
 	.pos { font-size: 22px; color: #8a6f8f; text-align: center; }
+
+	/* phones: players in one row you can scroll, smaller everything, so all fits with the keyboard open */
+	@media (max-width: 520px) {
+		.q { font-size: 24px !important; }
+		.chip { font-size: 17px; padding: 4px 10px; }
+		.prev { margin-top: 10px; padding-top: 8px; }
+		.help, .hintline { font-size: 15px !important; }
+		.arena.eco, .arena.ecl { display: flex; gap: 6px; overflow-x: auto; padding: 14px 8px 10px; scroll-snap-type: x mandatory; }
+		.arena.eco .seat, .arena.ecl .seat { flex: 0 0 84px; scroll-snap-align: start; }
+		.arena.eco .ava, .arena.ecl .ava { zoom: 0.8; }
+		.bub { font-size: 15px; padding: 3px 8px; }
+		.tiles span { width: 50px; height: 60px; font-size: 34px; }
+		.modes { gap: 8px; }
+		.mode { padding: 10px; }
+		.mode b { font-size: 19px; }
+	}
 
 	@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 	@keyframes dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }

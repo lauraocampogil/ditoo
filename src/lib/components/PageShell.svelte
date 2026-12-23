@@ -9,7 +9,7 @@
 	import { NOTICE } from '../legal';
 	import type { Lang } from '../game/types';
 
-	let { lang, eyebrow, title, sub = '', children }: { lang: Lang; eyebrow: string; title: string; sub?: string; children: Snippet } = $props();
+	let { lang, eyebrow, title, sub = '', compact = false, children }: { lang: Lang; eyebrow: string; title: string; sub?: string; compact?: boolean; children: Snippet } = $props();
 	const links = [
 		['nav.mine', '/mi/'],
 		['nav.friends', '/amigos/'],
@@ -18,7 +18,7 @@
 	];
 </script>
 
-<div class="shell">
+<div class="shell" class:compact>
 	<svg class="cloud c1" viewBox="0 0 100 46" aria-hidden="true"><use href="#dt-cloud" /></svg>
 	<svg class="cloud c2" viewBox="0 0 100 46" aria-hidden="true"><use href="#dt-cloud" /></svg>
 	<nav class="top">
@@ -28,19 +28,21 @@
 		</div>
 	</nav>
 	<main class="col">
-		<a class="logo" href={link('/')} aria-label="Ditoo"><Logo balloons={false} /></a>
-		<p class="eyebrow">{eyebrow}</p>
-		<h1>{title}</h1>
-		{#if sub}<p class="sub">{sub}</p>{/if}
+		{#if !compact}
+			<a class="logo" href={link('/')} aria-label="Ditoo"><Logo balloons={false} /></a>
+			<p class="eyebrow">{eyebrow}</p>
+			<h1>{title}</h1>
+			{#if sub}<p class="sub">{sub}</p>{/if}
+		{/if}
 		{@render children()}
-		<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a>{#if lang === 'fr'} · <a href={link('/fr/krillion-en-francais/')}>Krillion en français</a> · <a href={link('/fr/jeux-quotidiens/')}>Jeux quotidiens</a>{:else} · <a href={link('/como-se-juega/')}>Cómo se juega</a> · <a href={link('/juegos-diarios/')}>Juegos diarios</a> · <a href={link('/juegos-como-wordle/')}>Juegos como Wordle</a> · <a href={link('/juegos-para-jugar-en-clase/')}>Juegos para clase</a> · <a href={link('/krillion-en-espanol/')}>Krillion en español</a>{/if} · Unix Creative Studio</p>
+		{#if !compact}<p class="legal"><a href={link('/privacidad/')}>{NOTICE[lang].privacy}</a> · <a href={link('/terminos/')}>{NOTICE[lang].terms}</a>{#if lang === 'fr'} · <a href={link('/fr/krillion-en-francais/')}>Krillion en français</a> · <a href={link('/fr/jeux-quotidiens/')}>Jeux quotidiens</a>{:else} · <a href={link('/como-se-juega/')}>Cómo se juega</a> · <a href={link('/juegos-diarios/')}>Juegos diarios</a> · <a href={link('/juegos-como-wordle/')}>Juegos como Wordle</a> · <a href={link('/juegos-para-jugar-en-clase/')}>Juegos para clase</a> · <a href={link('/krillion-en-espanol/')}>Krillion en español</a>{/if} · Unix Creative Studio</p>{/if}
 	</main>
-	<svg class="hills" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
+	{#if !compact}<svg class="hills" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
 		<g filter="url(#dt-rough2)" stroke="#3f3347" stroke-width="2.5" stroke-linejoin="round">
 			<path d="M-10 70 C 60 24 150 26 230 64 C 280 40 350 36 410 60 L 410 160 L -10 160 Z" fill="#f2b8a6" vector-effect="non-scaling-stroke" />
 			<path d="M-10 110 C 80 70 160 76 240 104 C 300 86 370 88 410 100 L 410 160 L -10 160 Z" fill="#e8998c" vector-effect="non-scaling-stroke" />
 		</g>
-	</svg>
+	</svg>{/if}
 </div>
 
 <style>
@@ -80,7 +82,18 @@
 	.col :global(.sect) { margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 1.5px dashed rgba(63, 51, 71, 0.3); font-size: 15px; font-weight: 400; letter-spacing: 0.12em; color: #8a6f8f; }
 	.col :global(.note) { margin: 10px 0 0; font-size: 15px; color: #8a6f8f; }
 	.col :global(input.text) { width: 100%; height: 48px; padding: 0 14px; border: 2px solid #3f3347; border-radius: 14px; background: #fff; color: #3f3347; font: 400 19px 'Patrick Hand', sans-serif; outline: none; }
+	/* during a game: no logo, title or hills, so the question and the input fit on a phone */
+	.shell.compact { padding-bottom: 24px; }
+	.shell.compact .top { padding: 10px 14px; }
+	.shell.compact .links, .shell.compact .cloud { display: none; }
+	.shell.compact .col { padding-top: 0; }
 	@media (max-width: 520px) {
+		.top { padding: 12px 14px; gap: 8px; }
 		.links a { font-size: 14px; padding: 5px 10px; }
+		.logo { width: 84px; }
+		.eyebrow { margin-top: 14px; }
+		h1 { font-size: 40px; }
+		.col :global(.card) { margin-top: 16px; padding: 18px; }
+		.col :global(.sect) { margin-top: 24px; }
 	}
 </style>
