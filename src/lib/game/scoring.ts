@@ -166,11 +166,11 @@ export function plausible(word: string): boolean {
 }
 
 /**
- * Used only when the AI judge can't answer: a real-looking word counts, unless Ditoo already knows it
- * as an answer to some other prompt (e.g. "tortuga" for "algo que se lleva en la cabeza"): that one is off-topic.
+ * Used while a new word waits for review: any real-looking word counts (never reject a valid rare answer,
+ * like a singer's stage name). The review then saves the real verdict for every later player.
  */
 export function fallbackOk(word: string): boolean {
-	return plausible(word) && !knownWord(word);
+	return plausible(word);
 }
 
 /**
