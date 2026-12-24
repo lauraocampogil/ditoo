@@ -177,7 +177,13 @@ export function fallbackOk(word: string): boolean {
  * How common an answer the AI accepted (missing from the lists) is assumed to be, in % of players.
  * Never an automatic DITOO: that needs real players' counts. Unverified words (AI offline) count as fairly common.
  */
-export function aiShare(rarity: string | null | undefined, verified: boolean): number {
-	if (!verified) return 4;
-	return rarity === 'common' ? 8 : rarity === 'rare' ? 0.4 : 1.5;
+export function aiShare(rarity: string | null | undefined, verified: boolean, answers: { p: number }[] = []): number {
+	// Measured against this prompt's own list: a valid answer that is NOT in the list is rarer than most of it.
+	const ps = answers.map((a) => a.p).filter((p) => p > 0).sort((a, b) => a - b);
+	const tail = ps.length ? ps[0] : 0.2; // the rarest listed answer
+	const lowThird = ps.length ? ps[Math.floor(ps.length / 6)] : 0.5; // typical answer among the rarer third
+	if (!verified) return 0.45; // waiting for review: high Órbita, never above a reviewed answer
+	if (rarity === 'common') return 8;
+	if (rarity === 'rare') return Math.max(tail, 0.12); // as rare as the list's tail: Luna (DITOO stays for proven uniqueness)
+	return Math.max(lowThird, 0.6); // uncommon: like the rarer third of the list
 }

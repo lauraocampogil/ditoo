@@ -278,7 +278,7 @@ export class Room {
 			if (!valid() || !p) return;
 			const twin = v.ok && v.same ? findAnswer(p, v.same) : null;
 			if (twin) twin.alt = [...(twin.alt ?? []), m.word.trim()];
-			else if ((v.ok || (v.ok === null && fallbackOk(m.word))) && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: aiShare(v.rarity, v.ok === true), alt: [m.word.trim()] });
+			else if ((v.ok || (v.ok === null && fallbackOk(m.word))) && !findAnswer(p, m.word)) p.answers.push({ w: v.canonical || m.word.trim(), p: aiShare(v.rarity, v.ok === true, p.answers), alt: [m.word.trim()] });
 		}
 		const s = this.state!;
 		const r = s.round!;

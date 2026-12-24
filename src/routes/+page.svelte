@@ -340,7 +340,7 @@
 					return submit();
 				}
 				if (v.ok || (v.ok === null && fallbackOk(asked))) {
-					p.answers.push({ w: v.canonical || asked, p: aiShare(v.rarity, v.ok === true), alt: [asked] });
+					p.answers.push({ w: v.canonical || asked, p: aiShare(v.rarity, v.ok === true, p.answers), alt: [asked] });
 					return submit();
 				}
 				track('answer_rejected', { ...mode(), round: i + 1 });
