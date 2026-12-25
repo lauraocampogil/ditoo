@@ -3,6 +3,7 @@ import type { Answer, Lang, PlanetType, Prompt } from '../game/types';
 import { DAYS_A } from './days-a';
 import { DAYS_B } from './days-b';
 import { DAYS_C } from './days-c';
+import { withMore } from './more';
 
 export interface PromptDef {
 	/** Original mode, used by group games (solo play always rewards rarity). */
@@ -39,5 +40,5 @@ export function parseMulti(a: string, lang: Lang): Answer[] {
 }
 
 export function dayPrompts(day: DayDef, n: number, lang: Lang): Prompt[] {
-	return day.map((d, k) => ({ id: `d${n}-${k + 1}`, type: d.t, text: d.text[lang], ban: d.ban, answers: parseMulti(d.a, lang) }));
+	return day.map((d, k) => ({ id: `d${n}-${k + 1}`, type: d.t, text: d.text[lang], ban: d.ban, answers: withMore(`d${n}-${k + 1}`, d.a, lang) }));
 }

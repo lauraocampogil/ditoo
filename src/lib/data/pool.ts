@@ -4,6 +4,7 @@ import type { Lang, Prompt } from '../game/types';
 import { DAYS, parseMulti, type PromptDef } from './days';
 import { POOL_1 } from './pool-1';
 import { THEMES } from './themes';
+import { withMore } from './more';
 
 export type PoolPrompt = Omit<PromptDef, 't'> & { d: 1 | 2 | 3; t?: PromptDef['t'] };
 export type PoolDay = PoolPrompt[];
@@ -48,5 +49,6 @@ export const POOL_DAYS = SLOTS;
 export function poolPrompts(k: number, lang: Lang): Prompt[] {
 	return [...SLOTS[k]]
 		.sort((a, b) => a.p.d - b.p.d)
-		.map(({ id, p }) => ({ id, type: p.t ?? 'eclipse', text: p.text[lang], ban: p.ban, answers: parseMulti(p.a, lang) }));
+		.map(({ id, p }) => ({ id, type: p.t ?? 'eclipse', text: p.text[lang], ban: p.ban, answers: withMore(id, p.a, lang) }));
 }
+
