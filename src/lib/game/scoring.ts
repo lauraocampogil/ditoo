@@ -177,7 +177,9 @@ export function fallbackOk(word: string): boolean {
  * How common an answer the AI accepted (missing from the lists) is assumed to be, in % of players.
  * Never an automatic DITOO: that needs real players' counts. Unverified words (AI offline) count as fairly common.
  */
-export function aiShare(rarity: string | null | undefined, verified: boolean, answers: { p: number }[] = []): number {
+export function aiShare(rarity: string | null | undefined, verified: boolean, answers: { p: number }[] = [], share?: number | null): number {
+	// the review's own estimate (% of players who would say it) is the most precise, when there is one
+	if (verified && typeof share === 'number' && share > 0) return Math.min(Math.max(share, 0.05), 40);
 	// Measured against this prompt's own list: a valid answer that is NOT in the list is rarer than most of it.
 	const ps = answers.map((a) => a.p).filter((p) => p > 0).sort((a, b) => a - b);
 	const tail = ps.length ? ps[0] : 0.2; // the rarest listed answer

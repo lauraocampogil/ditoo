@@ -30,7 +30,7 @@ const ANON_JWT =
 	'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmemdvcm14eWdvbnRvY3dodWd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MTk2MDcsImV4cCI6MjExMjk5NTYwN30.qwnv7vowarkjY4vF21cwYuUV3T_HeiSDOf_UdiAZlZA';
 
 /** Ask the server (AI + cache) whether an answer missing from the lists is correct. ok=null: could not check. */
-export type AiVerdict = { ok: boolean | null; canonical?: string; same?: string | null; rarity?: 'common' | 'uncommon' | 'rare' | null };
+export type AiVerdict = { ok: boolean | null; canonical?: string; same?: string | null; rarity?: 'common' | 'uncommon' | 'rare' | null; share?: number | null };
 
 export async function aiCheck(prompt: string, word: string, lang: string, known: string[] = []): Promise<AiVerdict> {
 	try {
