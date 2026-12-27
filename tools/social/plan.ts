@@ -87,7 +87,7 @@ export function planRange(from: string, days: number): Row[] {
 		else if (template === 'partida') { fields.day = past; fields.hook = n % 4; caption = PARTIDA_CAPTIONS[n % 4]; }
 		else if (template === 'clip') { fields.hook = n % 6; caption = CLIP_CAPTIONS[n % 4]; } // the robot picks Laura's next unused clip
 		else if (template === 'como') caption = 'el juego diario donde lo obvio no vale 🎈 playditoo.com';
-		else if (template === 'top5web') { fields.edition = (week * 4 + [1, 3, 5, 0].indexOf(wd)) % 5; fields.day = Math.max(1, n - 1); caption = WEB_TITLES[fields.edition]; }
+		else if (template === 'top5web') { fields.edition = (week * 4 + [1, 3, 5, 0].indexOf(wd) + 3) % 5; fields.day = Math.max(1, n - 1); caption = WEB_TITLES[fields.edition]; }
 		else if (template === 'parecidos') caption = 'juegos como Krillion que sí merecen la pena 🎯 ¿cuál me falta? 👇';
 		else caption = '¿cuál te falta? 🎯';
 		rows.push({
