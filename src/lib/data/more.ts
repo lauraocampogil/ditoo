@@ -7,9 +7,10 @@ import { parseMulti } from './days';
 import { MORE_1 } from './more-1';
 import { MORE_2 } from './more-2';
 import { MORE_3 } from './more-3';
+import { MORE_4 } from './more-4';
 
 /** A plain string applies to every language; an object gives a language its own words (for prompts about words, not things). */
-export const MORE: Record<string, string | Partial<Record<Lang, string>>> = { ...MORE_1, ...MORE_2, ...MORE_3 };
+export const MORE: Record<string, string | Partial<Record<Lang, string>>> = { ...MORE_1, ...MORE_2, ...MORE_3, ...MORE_4 };
 
 const key = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
