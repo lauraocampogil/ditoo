@@ -350,6 +350,74 @@ def top5(br, pg):
     return slides(pg, bodies)
 
 
+# ---------------- exact copy of @top5webgame's viral carousel (2.1M views) ----------------
+SHOTS_M = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots", "m")
+WEB_GAMES = {
+    "krillion": dict(name="Krillion", url="krillion.io", desc="Di la respuesta más rara que se te ocurra: cada respuesta rara te hunde más hondo.", pills=["GRATIS", "~3 MIN"]),
+    "ditoo": dict(name="Ditoo", url="playditoo.com", desc="Di lo que nadie más diría: cuanto más rara tu respuesta, más alto sube tu globo.", pills=["GRATIS", "~3 MIN", "EN ESPAÑOL"]),
+    "contexto": dict(name="Contexto", url="contexto.me", desc="Encuentra la palabra secreta: cada intento te dice lo cerca que estás.", pills=["GRATIS", "EN ESPAÑOL"]),
+    "globle": dict(name="Globle", url="globle-game.com", desc="Adivina el país misterioso: el mapa se calienta cuanto más cerca estás.", pills=["GRATIS", "GEOGRAFÍA"]),
+    "plain": dict(name="Plain", url="jetish.com", desc="Di lo más cercano que sepas: cada buena respuesta hace subir tu avión.", pills=["GRATIS", "~3 MIN"]),
+}
+WEB_EDITIONS = [
+    dict(kicker="JUEGOS DIARIOS · 2027", title="Top 5 juegos diarios que de verdad molan", games=["krillion", "ditoo", "contexto", "plain", "globle"]),
+    dict(kicker="JUEGOS DIARIOS · 2027", title="Top 5 juegos para jugar <mark>en clase</mark>", games=["ditoo", "krillion", "globle", "contexto", "plain"]),
+    dict(kicker="JUEGOS DIARIOS · 2027", title="Top 5 juegos para el <mark>descanso del curro</mark>", games=["contexto", "ditoo", "plain", "krillion", "globle"]),
+    dict(kicker="JUEGOS DIARIOS · 2027", title="Si te gusta Wordle, <mark>prueba estos 5</mark>", games=["contexto", "ditoo", "krillion", "globle", "plain"]),
+    dict(kicker="JUEGOS DIARIOS · 2027", title="Top 5 juegos de <mark>menos de 3 minutos</mark>", games=["plain", "ditoo", "globle", "krillion", "contexto"]),
+]
+WEB_CSS = """
+body{background:#000}
+.card5{background:#ecede9;color:#1d1f1b}
+.k5{font:700 30px Mono,monospace;letter-spacing:4px;color:#5f8f22;text-transform:uppercase}
+.u5{font:500 30px Mono,monospace;letter-spacing:4px;color:#8b8d87;text-transform:uppercase}
+.p5{display:inline-block;font:500 26px Mono,monospace;letter-spacing:3px;padding:10px 18px;border:2px solid #c9cbc4;border-radius:10px;color:#4b4d48;margin-right:14px;text-transform:uppercase}
+.dot{color:#6fae2a}
+mark{background:#d8f07a;color:#1d1f1b;padding:0 8px}
+"""
+
+
+def top5web(br, pg):
+    ed = WEB_EDITIONS[FIELDS.get("edition", 0) % len(WEB_EDITIONS)]
+    ditoo = os.path.join(SHOTS_M, "ditoo-es.jpg")
+    try:  # a fresh Ditoo question screen when the local site is up; else the saved one
+        ph = br.new_page(viewport={"width": 375, "height": 812}, device_scale_factor=2, locale="es-ES")
+        open_day(ph, FIELDS.get("day", 2))
+        ph.get_by_role("button", name="DESPEGAR").first.click()
+        ph.wait_for_selector("#resp", state="visible", timeout=15000)
+        ph.wait_for_timeout(1200)
+        ditoo = os.path.join(OUT, "_ditoo.jpg")
+        ph.screenshot(path=ditoo, type="jpeg", quality=92)
+        ph.close()
+    except Exception:
+        pass
+    n = len(ed["games"])
+    cover = f"""<style>{WEB_CSS}</style>
+<div class="card5" style="position:absolute;left:0;right:0;top:660px;height:600px;padding:56px 60px;box-sizing:border-box">
+ <div class="k5">{ed["kicker"]}</div>
+ <div style="font:800 104px/1.02 In;letter-spacing:-5px;margin-top:34px">{ed["title"]}<span class="dot">.</span></div>
+ <div style="position:absolute;left:60px;right:60px;bottom:52px;display:flex;justify-content:space-between;align-items:center">
+  <div><span class="p5">{n} JUEGOS</span><span class="p5">TODOS GRATIS</span></div><div class="k5">DESLIZA ⟶</div></div>
+</div>"""
+    bodies = [cover]
+    for i, k in enumerate(ed["games"]):
+        g = WEB_GAMES[k]
+        shot_p = ditoo if k == "ditoo" else os.path.join(SHOTS_M, f"{k}.jpg")
+        pills = "".join(f'<span class="p5">{p}</span>' for p in g["pills"])
+        bodies.append(f"""<style>{WEB_CSS}</style><div class="card5" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:66px;right:66px;top:120px">
+ <div class="k5">{i + 1:02d} / {n:02d}</div>
+ <div style="font:800 128px/1 In;letter-spacing:-6px;margin-top:30px">{g["name"]}<span class="dot">.</span></div>
+ <div class="u5" style="margin-top:34px">{g["url"]}</div>
+ <div style="font:500 44px/1.3 In;color:#55574f;margin-top:30px;letter-spacing:-1px">{g["desc"]}</div>
+ <div style="margin-top:34px">{pills}</div>
+</div>
+<div style="position:absolute;left:0;right:0;top:820px;display:flex;justify-content:center">
+ <div style="width:500px;border-radius:44px;overflow:hidden;box-shadow:0 26px 60px rgba(0,0,0,.22)">
+  <img src="{b64(shot_p, "image/jpeg")}" style="width:500px;display:block"></div></div>""")
+    return slides(pg, bodies)
+
+
 # ---------------- @playditoo · like @dartle.net ----------------
 def overlay_png(text, path, top=300, size=84):
     """Transparent 1080x1920 PNG with TikTok-style text, to lay over a video."""
@@ -625,6 +693,8 @@ def main():
             pg = b.new_page(viewport={"width": W, "height": H})
             if TEMPLATE == "top5":
                 out = top5(b, pg)
+            elif TEMPLATE == "top5web":
+                out = top5web(b, pg)
             elif TEMPLATE == "tier":
                 out = slides(pg, tier())
             elif TEMPLATE == "parecidos":

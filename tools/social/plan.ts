@@ -7,7 +7,7 @@ import { LAUNCH } from '../../src/lib/game/daily';
 export type Row = {
 	date: string;
 	account: 'playditoo' | 'ditoo.diario' | 'mar.juega';
-	template: 'respuestas' | 'repaso' | 'reto' | 'como' | 'lista' | 'top5' | 'tier' | 'parecidos' | 'partida' | 'clip';
+	template: 'respuestas' | 'repaso' | 'reto' | 'como' | 'lista' | 'top5' | 'tier' | 'parecidos' | 'partida' | 'clip' | 'top5web';
 	at: string; // ISO with the Brussels offset
 	fields: Record<string, number>;
 	title: string;
@@ -39,6 +39,7 @@ const isoWeek = (date: string) => {
 // #krillion 35K (37K videos) · #wordle 38K · #tierlist / #ranking (what @top5webgame uses).
 // #ditoo is taken by another product (Divoom speaker), so the brand tag is #playditoo.
 const TAGS = {
+	top5web: '#wordle #krillion #contexto #juegosdiarios #playditoo', // like @top5webgame: the games' names + #dailygames
 	diario: '#fyp #playditoo #palabrasraras #juegodepalabras #krillion', // like @krillion.daily: #fyp + brand, plus 3 niche
 	reto: '#fyp #playditoo #retomental #juegodepalabras #juegosenclase',
 	como: '#fyp #playditoo #juegodepalabras #juegosenclase #krillion',
@@ -52,7 +53,9 @@ const TAGS = {
 };
 
 // @playditoo, Monday → Sunday. The reto only on Friday.
-const PLAYDITOO: Row['template'][] = ['partida', 'parecidos', 'clip', 'lista', 'reto', 'partida', 'como'];
+// Mon→Sun. Mostly the exact @top5webgame carousel (their top posts: 2.1M and 820K views), where Ditoo is #2 among real games.
+const PLAYDITOO: Row['template'][] = ['top5web', 'partida', 'top5web', 'parecidos', 'top5web', 'reto', 'top5web'];
+const WEB_TITLES = ['Top 5 juegos diarios que de verdad molan', 'Top 5 juegos para jugar en clase', 'Top 5 juegos para el descanso del curro', 'Si te gusta Wordle, prueba estos 5', 'Top 5 juegos de menos de 3 minutos'];
 const TOP5_DAYS = [1, 3, 5, 0];
 const TOP5_CAPTIONS = ['¿me falta alguno? 👀', '¿estás de acuerdo?', '¿cuál es tu favorito?', '¿alguno más que debería probar?'];
 const PARTIDA_CAPTIONS = ['¿tú qué habrías dicho? 👀', 'lo obvio aquí no vale 🎈', 'playditoo.com · 7 preguntas al día', '¿hasta dónde llegas tú?'];
@@ -84,6 +87,7 @@ export function planRange(from: string, days: number): Row[] {
 		else if (template === 'partida') { fields.day = past; fields.hook = n % 4; caption = PARTIDA_CAPTIONS[n % 4]; }
 		else if (template === 'clip') { fields.hook = n % 6; caption = CLIP_CAPTIONS[n % 4]; } // the robot picks Laura's next unused clip
 		else if (template === 'como') caption = 'el juego diario donde lo obvio no vale 🎈 playditoo.com';
+		else if (template === 'top5web') { fields.edition = (week * 4 + [1, 3, 5, 0].indexOf(wd)) % 5; fields.day = Math.max(1, n - 1); caption = WEB_TITLES[fields.edition]; }
 		else if (template === 'parecidos') caption = 'juegos como Krillion que sí merecen la pena 🎯 ¿cuál me falta? 👇';
 		else caption = '¿cuál te falta? 🎯';
 		rows.push({
