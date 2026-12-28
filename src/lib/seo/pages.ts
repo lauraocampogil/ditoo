@@ -100,7 +100,7 @@ export const SEO_PAGES: SeoPage[] = [
 	{
 		path: '/juegos-como-wordle/',
 		lang: 'es',
-		title: 'Juegos como Wordle: 7 alternativas gratis y en español',
+		title: 'Juegos como Wordle: 7 alternativas gratis para cada día',
 		description: 'Juegos parecidos a Wordle, gratis y sin descargar: Ditoo, Waffle, Worldle, Globle, Framed, Bandle y Krillion. Qué es cada uno y en qué idioma está.',
 		eyebrow: 'Alternativas a Wordle',
 		h1: 'Juegos como Wordle: alternativas para jugar cada día',
