@@ -2,6 +2,7 @@
 // Chosen from Google Trends (Spain, last 90 days, Dec 2026): "krillion" grew ~10x since October,
 // "krillion español" and "juegos diarios" are rising, "juegos para jugar en clase" has steady interest.
 // Dec 21: "krillion en español" and "krillion unlimited" (people who want more than one game a day) are rising in Spain.
+// Dec 28: Search Console shows /juegos-como-wordle/ with ~200 impressions at position ~80 (alternativas / parecidos / tipo / estilo a wordle); "krillion en español" + "castellano" variants at position 10-14 with low CTR.
 // Rule: facts only. No invented numbers, no claims about other games beyond what they show on their own site.
 
 export type Faq = { q: string; a: string };
@@ -44,8 +45,8 @@ export const SEO_PAGES: SeoPage[] = [
 	{
 		path: '/krillion-en-espanol/',
 		lang: 'es',
-		title: 'Krillion en español: juega a Ditoo, gratis y cada día',
-		description: '¿Buscas Krillion en español? Ditoo es un juego diario parecido: 7 preguntas, gana la respuesta más rara. Gratis, en español y sin descargar nada.',
+		title: '¿Krillion en español o castellano? Juega gratis a Ditoo',
+		description: '¿Buscas Krillion en español? Ditoo es un juego diario parecido, escrito en español: 7 preguntas, gana la respuesta más rara. Gratis y sin descargar.',
 		eyebrow: 'Krillion en español',
 		h1: '¿Krillion en español? Prueba Ditoo',
 		summary: 'Krillion está en inglés. Ditoo es un juego diario con la misma idea, pensado en español: 7 preguntas al día y gana quien da la respuesta correcta que menos gente dice. Es gratis y se juega en el navegador.',
@@ -67,6 +68,8 @@ export const SEO_PAGES: SeoPage[] = [
 		],
 		faq: [
 			{ q: '¿Existe Krillion en español?', a: 'Krillion está en inglés. Ditoo es un juego diario parecido que está en español, francés e inglés.' },
+			{ q: '¿Hay un Krillion en castellano?', a: 'Ditoo está escrito en castellano desde el principio: las preguntas no son traducciones del inglés.' },
+			{ q: '¿Tengo que registrarme?', a: 'No. Abres playditoo.com y juegas. Iniciar sesión solo sirve para guardar tu racha en todos tus dispositivos.' },
 			{ q: '¿Ditoo es gratis?', a: 'Sí. La partida diaria es gratis y se juega en el navegador, sin descargar nada. Ditoo+ (5 € una vez) desbloquea los días pasados y los temas, y quita los anuncios.' },
 			{ q: '¿Se puede jugar más de una partida al día?', a: 'La partida diaria es una sola, como en todo juego diario. Si quieres más, el modo grupo es gratis y puedes jugarlo con amigos cuando quieras. Con Ditoo+ tienes además los días pasados y los temas (cine, comida, deporte…).' },
 			{ q: '¿A qué hora salen las preguntas nuevas?', a: 'A medianoche, en tu hora local.' },
@@ -97,14 +100,37 @@ export const SEO_PAGES: SeoPage[] = [
 	{
 		path: '/juegos-como-wordle/',
 		lang: 'es',
-		title: 'Juegos como Wordle en español: 6 alternativas gratis',
-		description: '¿Te gusta Wordle? Juegos diarios parecidos y gratis: Ditoo, Worldle, Globle, Framed, Bandle y Krillion. Uno cada día, en pocos minutos.',
-		eyebrow: 'Si te gusta Wordle',
-		h1: 'Juegos como Wordle para jugar cada día',
-		summary: 'Si te gusta Wordle, lo que buscas es un reto corto, nuevo cada día y que puedas comparar. Estos juegos funcionan igual, pero con palabras, mapas, películas o canciones.',
-		games: [G.ditoo, G.worldle, G.globle, G.framed, G.bandle, G.krillion],
-		sections: [{ h: 'Si te gustan las palabras', p: ['Ditoo es el más parecido en espíritu a Wordle en español, pero al revés: no hay una palabra secreta, gana la respuesta correcta que menos gente da.'] }],
-		faq: [{ q: '¿Cuál se parece más a Wordle?', a: 'Para palabras en español, Ditoo. Para geografía, Worldle y Globle. Para cine, Framed. Para música, Bandle.' }],
+		title: 'Juegos como Wordle: 7 alternativas gratis y en español',
+		description: 'Juegos parecidos a Wordle, gratis y sin descargar: Ditoo, Waffle, Worldle, Globle, Framed, Bandle y Krillion. Qué es cada uno y en qué idioma está.',
+		eyebrow: 'Alternativas a Wordle',
+		h1: 'Juegos como Wordle: alternativas para jugar cada día',
+		summary: 'Si te gusta Wordle, buscas un reto corto, nuevo cada día y que puedas comparar con tus amigos. Estas alternativas funcionan igual: una partida al día, gratis y en el navegador. Cambia el tema: palabras, mapas, películas o canciones.',
+		games: [G.ditoo, G.waffle, G.worldle, G.globle, G.framed, G.bandle, G.krillion],
+		sections: [
+			{
+				h: 'Juegos de palabras parecidos a Wordle',
+				p: [
+					'Ditoo es un juego de palabras en español, pero al revés que Wordle: no hay una palabra secreta. Te hacen una pregunta y gana la respuesta correcta que menos gente da.',
+					'Waffle también va de palabras: ordenas seis palabras en una cuadrícula. Está en inglés.'
+				]
+			},
+			{ h: 'Juegos tipo Wordle de geografía', p: ['Worldle: adivinas el país por su silueta. Globle: el mapa te dice si estás cerca del país misterioso.'] },
+			{ h: 'Juegos estilo Wordle de cine y música', p: ['Framed: adivinas la película por sus fotogramas. Bandle: adivinas la canción, y cada intento añade un instrumento.'] },
+			{
+				h: 'Cómo elegir',
+				list: [
+					'¿Quieres jugar en español? Ditoo, Worldle o Globle.',
+					'¿Quieres jugar con amigos a la vez? Ditoo tiene modo grupo, de 2 a 8 personas.',
+					'¿Solo tienes un minuto? Todos se terminan en pocos minutos.'
+				]
+			}
+		],
+		faq: [
+			{ q: '¿Cuál es el juego más parecido a Wordle?', a: 'Para palabras en español, Ditoo. Para geografía, Worldle y Globle. Para cine, Framed. Para música, Bandle.' },
+			{ q: '¿Hay juegos como Wordle en español?', a: 'Sí. Ditoo está escrito en español (y también en francés e inglés). Worldle y Globle también se pueden jugar en español.' },
+			{ q: '¿Son gratis?', a: 'Sí, todos los juegos de esta lista se pueden jugar gratis en el navegador, sin descargar nada.' },
+			{ q: '¿Puedo jugar más de una vez al día?', a: 'Casi todos tienen una sola partida al día, como Wordle. En Ditoo, el modo grupo es gratis y se juega con amigos cuando quieras.' }
+		],
 		cta: 'Probar Ditoo'
 	},
 	{
